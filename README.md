@@ -192,19 +192,45 @@ A container that unloads this library can call `SharedShapefiles.disposeAll()` t
 
     mvn package
 
-# Developer deployment: 
+# Developer deployment
 
-To deploy a snapshot to the snapshotRepository: 
+Releases and snapshots are published to Maven Central through the [Sonatype Central Portal](https://central.sonatype.com/),
+with the `central-publishing-maven-plugin`.  Deploying needs a Central Portal user token for the `org.filteredpush` namespace,
+in a `<server>` with the id `central` in `~/.m2/settings.xml`, and, for releases, a GPG key to sign the artifacts.
+
+To deploy a snapshot (the version in pom.xml ends in -SNAPSHOT) to https://central.sonatype.com/repository/maven-snapshots/:
 
     mvn clean deploy
 
-To deploy a new release to maven central, set the version in pom.xml to a non-snapshot version, then deploy with the release profile (which adds package signing and deployment to release staging:
+To make a release:
 
-    mvn clean deploy -P release
+1. Set the release version (remove -SNAPSHOT) in pom.xml, in the Maven dependency example in this README, and in the
+   @Mechanism label (`…:v{version}`) in:
 
-After this, you will need to login to the sonatype oss repository hosting nexus instance, find the staged release in the staging repositories, and perform the release.  It should be possible (haven't verified this yet) to perform the release from the command line instead by running: 
+        src/main/java/org/filteredpush/qc/georeference/DwCGeoRefDQ.java
+        src/main/java/org/filteredpush/qc/georeference/DwCGeoRefDQDefaults.java
+        generation/geo_ref_qc_DwCGeoRefDQ_kurator_ffdq.config
+        generation/geo_ref_qc_DwCGeoRefDQ_stubs_kurator_ffdq.config
 
-    mvn nexus-staging:release -P release
+   and commit ("Release version {version}").
+
+2. Tag the release commit `v{version}`, and push the commit and the tag.
+
+3. Deploy with the release profile, which adds signing and uploads the release to the Central Portal:
+
+        mvn clean deploy -P release
+
+   The upload is validated but not published automatically.  Log in to the Central Portal, check the deployment under
+   [Deployments](https://central.sonatype.com/publishing/deployments), and publish it.  The release appears on
+   [Maven Central](https://central.sonatype.com/artifact/org.filteredpush/geo_ref_qc) after a short delay.
+
+4. Create a GitHub release from the tag, with release notes.  Zenodo archives the release under the DOI above.
+   Attach the executable jar built from the tagged commit (`mvn package` writes it to the project directory as
+   `geo_ref_qc-{version}-{commit}-executable.jar`) to the release.
+
+5. Set the next development version (e.g. 1.2.2-SNAPSHOT after 1.2.1) in pom.xml and in the @Mechanism labels
+   in the same files (not in the README's dependency example), and commit ("Updating version to … for ongoing work,
+   in pom, source files, and generation configuration.").
 
 ## Related BDQ libraries and applications
 
