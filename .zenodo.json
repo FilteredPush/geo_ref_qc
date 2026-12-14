@@ -1,0 +1,18 @@
+{
+  "upload_type": "software",
+  "creators": [
+    {
+      "name": "Morris, Paul J.",
+      "affiliation": "Museum of Comparative Zoology, Harvard University",
+      "orcid": "0000-0002-3673-444X"
+    },
+    {
+      "name": "Lowery, David"
+    },
+    {
+      "name": "Wieczorek, John",
+      "orcid": "0000-0003-1144-0290"
+    }
+  ],
+  "license": "Apache-2.0"
+}
