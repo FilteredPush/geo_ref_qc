@@ -230,6 +230,11 @@ public class GeoUtiltsTest {
 		assertFalse(GEOUtil.isCountryKnown("United States\\"));
 		assertFalse(GEOUtil.isCountryKnown("x' OR NAME ILIKE '%"));
 		assertFalse(GEOUtil.isPointInCountry("United States\\", 40d, -100d));
+		// the country centroid queries escape the country code too
+		assertNull(org.filteredpush.qc.georeference.util.GISDataLoader.getAreaOfCountry("A'U"));
+		assertNull(org.filteredpush.qc.georeference.util.GISDataLoader.getAreaOfCountry("A%"));
+		assertNull(org.filteredpush.qc.georeference.util.GISDataLoader.getAreaOfCountry("AU\\"));
+		assertNotNull(org.filteredpush.qc.georeference.util.GISDataLoader.getAreaOfCountry("AU"));
 		assertTrue(GEOUtil.isPointInCountry("United States", 40d, -100d));
 	}
 	

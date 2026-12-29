@@ -139,7 +139,7 @@ public class GISDataLoader {
 		    StringBuffer filterString = new StringBuffer();
 		    filterString.append("DWITHIN(the_geom, POINT(" + Double.toString(longitude) + " " + Double.toString(latitude) + "), "+ distanceD +", kilometers)");
 		    filterString.append(" AND ");
-            filterString.append("iso2 ILIKE '"+ countryCode +"' ");
+            filterString.append("iso2 ILIKE '"+ GEOUtil.escapeForILike(countryCode) +"' ");
 		    logger.debug(filterString);
 		    Filter filter = ECQL.toFilter(filterString.toString());
 		    SimpleFeatureCollection collection=featureSource.getFeatures(filter);
@@ -171,7 +171,7 @@ public class GISDataLoader {
             logger.debug(featureSource.getInfo().toString());
             logger.debug(featureSource.getName().toString());
 		    StringBuffer filterString = new StringBuffer();
-            filterString.append("iso2 ILIKE '"+ countryCode +"' ");
+            filterString.append("iso2 ILIKE '"+ GEOUtil.escapeForILike(countryCode) +"' ");
 		    logger.debug(filterString);
 		    Filter filter = ECQL.toFilter(filterString.toString());
 		    SimpleFeatureCollection collection=featureSource.getFeatures(filter);
