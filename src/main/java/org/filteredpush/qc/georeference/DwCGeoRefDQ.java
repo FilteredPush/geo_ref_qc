@@ -1135,7 +1135,7 @@ public class DwCGeoRefDQ{
      * Provides: 55 AMENDMENT_MINDEPTHMAXDEPTH_FROM_VERBATIM
      * Version: 2024-08-30
      *
-     * @param verbatimDepth the provided dwc:verbatimDepth to evaluate
+     * @param verbatimDepth the provided dwc:verbatimDepth to evaluate as Consulted.
      * @param maximumDepthInMeters the provided dwc:maximumDepthInMeters to evaluate
      * @param minimumDepthInMeters the provided dwc:minimumDepthInMeters to evaluate
      * @return DQResponse the response of type AmendmentValue to return
@@ -1145,7 +1145,7 @@ public class DwCGeoRefDQ{
     @ProvidesVersion("https://rs.tdwg.org/bdqtest/terms/version/c5658b83-4471-4f57-9d94-bf7d0a96900c-2024-08-30")
     @Specification("INTERNAL_PREREQUISITES_NOT_MET if dwc:minimumDepthInMeters or dwc:maximumDepthInMeters are bdqval:NotEmpty or dwc:verbatimDepth is bdqval:Empty; FILLED_IN the value of dwc:minimumDepthInMeters and dwc:maximumDepthInMeters if they can be unambiguously interpreted from dwc:verbatimDepth; otherwise NOT_AMENDED.. ")
     public static DQResponse<AmendmentValue> amendmentMindepthMaxdepthFromVerbatim(
-    		@ActedUpon("dwc:verbatimDepth") String verbatimDepth, 
+    		@Consulted("dwc:verbatimDepth") String verbatimDepth, 
     		@ActedUpon("dwc:maximumDepthInMeters") String maximumDepthInMeters, 
     		@ActedUpon("dwc:minimumDepthInMeters") String minimumDepthInMeters) {
         DQResponse<AmendmentValue> result = new DQResponse<AmendmentValue>();
@@ -1817,7 +1817,7 @@ public class DwCGeoRefDQ{
     @ProvidesVersion("https://rs.tdwg.org/bdqtest/terms/version/2d638c8b-4c62-44a0-a14d-fa147bf9823d-2024-08-30")
     @Specification("INTERNAL_PREREQUISITES_NOT_MET if dwc:minimumElevationInMeters or dwc:maximumElevationInMeters are bdqval:NotEmpty or dwc:verbatimElevation is bdqval:Empty; FILLED_IN the values of dwc:minimumElevationInMeters and dwc:maximumElevationInMeters if they can be unambiguously interpreted from dwc:verbatimElevation; otherwise NOT_AMENDED. ")
     public static DQResponse<AmendmentValue> amendmentMinelevationMaxelevationFromVerbatim(
-    		@ActedUpon("dwc:verbatimElevation") String verbatimElevation,
+    		@Consulted("dwc:verbatimElevation") String verbatimElevation,
     		@ActedUpon("dwc:maximumElevationInMeters") String maximumElevationInMeters, 
     		@ActedUpon("dwc:minimumElevationInMeters") String minimumElevationInMeters
     	) {
@@ -2396,8 +2396,8 @@ public class DwCGeoRefDQ{
      *
      * @param coordinateUncertaintyInMeters the provided dwc:cooordinateUncertaintyInMeters to evaluate.
      * @param geodeticDatum the provided dwc:geodeticDatum to evaluate
-     * @param decimalLatitude the provided dwc:decimalLatitude to evaluate
-     * @param decimalLongitude the provided dwc:decimalLongitude to evaluate
+     * @param decimalLatitude the provided dwc:decimalLatitude to evaluate as Consulted
+     * @param decimalLongitude the provided dwc:decimalLongitude to evaluate as Consulted
      * @param defaultGeodeticDatum to use as default, if not specified, uses EPSG:4326
      * @return DQResponse the response of type AmendmentValue to return
      */
@@ -2408,8 +2408,8 @@ public class DwCGeoRefDQ{
     public static DQResponse<AmendmentValue> amendmentGeodeticdatumAssumeddefault(
     		@ActedUpon("dwc:coordinateUncertaintyInMeters") String coordinateUncertaintyInMeters, 
     		@ActedUpon("dwc:geodeticDatum") String geodeticDatum,
-    		@ActedUpon("dwc:decimalLatitude") String decimalLatitude,
-    		@ActedUpon("dwc:decimalLongitude") String decimalLongitude,
+    		@Consulted("dwc:decimalLatitude") String decimalLatitude,
+    		@Consulted("dwc:decimalLongitude") String decimalLongitude,
     		@Parameter(name="bdqval:defaultGeodeticDatum") String defaultGeodeticDatum) {
         DQResponse<AmendmentValue> result = new DQResponse<AmendmentValue>();
 
@@ -3759,7 +3759,7 @@ public class DwCGeoRefDQ{
      *
      * @param decimalLatitude the provided dwc:decimalLatitude to evaluate as ActedUpon.
      * @param decimalLongitude the provided dwc:decimalLongitude to evaluate as ActedUpon.
-     * @param countryCode the provided dwc:countryCode to evaluate as Consulted.
+     * @param countryCode the provided dwc:countryCode to evaluate as ActedUpon.
      * @param coordinateUncertaintyInMeters the provided dwc:coordinateUncertaintyInMeters to evaluate as Consulted.
      * @param spatialBufferInMeters the distance in meters within which a point must fall from 
      *   a centroid to be considered an issue.
@@ -3773,7 +3773,7 @@ public class DwCGeoRefDQ{
     public static DQResponse<IssueValue> issueCoordinatesCenterofcountry(
         @ActedUpon("dwc:decimalLatitude") String decimalLatitude, 
         @ActedUpon("dwc:decimalLongitude") String decimalLongitude, 
-        @Consulted("dwc:countryCode") String countryCode,
+        @ActedUpon("dwc:countryCode") String countryCode,
         @Consulted("dwc:coordinateUncertaintyInMeters") String coordinateUncertaintyInMeters,
     	@Parameter(name="bdqval:spatialBufferInMeters") String spatialBufferInMeters,
     	@Parameter(name="bdqval:sourceAuthority") String sourceAuthority

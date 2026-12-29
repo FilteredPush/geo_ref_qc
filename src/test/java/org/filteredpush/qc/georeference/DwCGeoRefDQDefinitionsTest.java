@@ -12,6 +12,7 @@ import java.util.Set;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.datakurator.ffdq.annotations.ActedUpon;
+import org.datakurator.ffdq.annotations.Consulted;
 import org.datakurator.ffdq.api.DQResponse;
 import org.datakurator.ffdq.api.result.AmendmentValue;
 import org.datakurator.ffdq.api.result.ComplianceValue;
@@ -53,6 +54,40 @@ public class DwCGeoRefDQDefinitionsTest {
 		assertEquals(ResultState.RUN_HAS_RESULT.getLabel(), result.getResultState().getLabel());
 		result = DwCGeoRefDQ.validationCoordinatesCountrycodeConsistent("40", "-100", "US", null, "not a source authority");
 		assertEquals(ResultState.EXTERNAL_PREREQUISITES_NOT_MET.getLabel(), result.getResultState().getLabel());
+	}
+
+	/**
+	 * Information elements that the published standard lists as Consulted must not be annotated as ActedUpon.
+	 */
+	@Test
+	public void testInformationElementsMatchTheStandard() throws Exception {
+		assertElements("amendmentMindepthMaxdepthFromVerbatim", "dwc:maximumDepthInMeters,dwc:minimumDepthInMeters", "dwc:verbatimDepth");
+		assertElements("amendmentMinelevationMaxelevationFromVerbatim", "dwc:maximumElevationInMeters,dwc:minimumElevationInMeters", "dwc:verbatimElevation");
+		assertElements("amendmentGeodeticdatumAssumeddefault", "dwc:coordinateUncertaintyInMeters,dwc:geodeticDatum", "dwc:decimalLatitude,dwc:decimalLongitude");
+		assertElements("issueCoordinatesCenterofcountry", "dwc:countryCode,dwc:decimalLatitude,dwc:decimalLongitude", "dwc:coordinateUncertaintyInMeters");
+	}
+
+	private static void assertElements(String methodName, String acted, String consulted) {
+		for (java.lang.reflect.Method method : DwCGeoRefDQ.class.getMethods()) {
+			if (!method.getName().equals(methodName) || method.getAnnotation(org.datakurator.ffdq.annotations.Provides.class) == null) {
+				continue;
+			}
+			java.util.TreeSet<String> actedUpon = new java.util.TreeSet<String>();
+			java.util.TreeSet<String> consultedTerms = new java.util.TreeSet<String>();
+			for (java.lang.annotation.Annotation[] annotations : method.getParameterAnnotations()) {
+				for (java.lang.annotation.Annotation annotation : annotations) {
+					if (annotation instanceof ActedUpon) {
+						actedUpon.add(((ActedUpon) annotation).value());
+					} else if (annotation instanceof Consulted) {
+						consultedTerms.add(((Consulted) annotation).value());
+					}
+				}
+			}
+			assertEquals(methodName, acted, String.join(",", actedUpon));
+			assertEquals(methodName, consulted, String.join(",", consultedTerms));
+			return;
+		}
+		fail("No annotated method " + methodName);
 	}
 
 	/**
