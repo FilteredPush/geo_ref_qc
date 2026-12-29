@@ -1064,10 +1064,13 @@ public class DwCGeoRefDQ{
         		spatialBufferInMeters = "3000";
         	}
 
+        	// an uninterpretable buffer falls back to the default of 3000 meters.
         	Double buffer_km = 3d;
         	try { 
-        		buffer_km = Double.parseDouble(spatialBufferInMeters);
-        		buffer_km = buffer_km / 1000d;
+        		double bufferMeters = Double.parseDouble(spatialBufferInMeters.trim());
+        		if (!Double.isNaN(bufferMeters) && !Double.isInfinite(bufferMeters) && bufferMeters >= 0d) { 
+        			buffer_km = bufferMeters / 1000d;
+        		}
         	} catch (Exception e) {
         		buffer_km = 3d;
         	}
@@ -1085,18 +1088,21 @@ public class DwCGeoRefDQ{
         		if (!sourceAuthorityObject.getAuthority().equals(EnumGeoRefSourceAuthority.ADM1_UNION_EEZ)) { 
         			throw new SourceAuthorityException("Unsupported sourceAuthority: ["+sourceAuthority+"]");
         		} else { 
-        			String countryCode3 = countryCode;
-        			if (!countryCode.matches("^[A-Z]$")) {
-        				// expected case, two letter country code, find the three letter code used in the datasets.
+        			// anything other than a two letter country code is invalid.
+        			String countryCode3 = null;
+        			if (countryCode.matches("^[A-Z]{2}$")) {
         				countryCode3 = CountryLookup.lookupCode3FromCodeName(countryCode);
         			}
         			if (countryCode3==null) { 
         				result.setResultState(ResultState.INTERNAL_PREREQUISITES_NOT_MET);
-        				result.addComment("Unable to look up country from provided country code ["+countryCode+"].");
+        				result.addComment("The value provided for dwc:countryCode ["+countryCode+"] is not a valid two letter country code.");
         			} else {
         				try { 
-        					Double lat = Double.parseDouble(decimalLatitude);
-        					Double lng = Double.parseDouble(decimalLongitude);
+        					Double lat = Double.parseDouble(decimalLatitude.trim());
+        					Double lng = Double.parseDouble(decimalLongitude.trim());
+        					if (lat.isNaN() || lng.isNaN() || Math.abs(lat) > 90d || Math.abs(lng) > 180d) { 
+        						throw new NumberFormatException("out of range");
+        					}
         					result.setResultState(ResultState.RUN_HAS_RESULT);
         					if (GEOUtil.isPointNearCountryPlusEEZ(countryCode3, lat, lng, buffer_km)) { 
         						result.setValue(ComplianceValue.COMPLIANT);

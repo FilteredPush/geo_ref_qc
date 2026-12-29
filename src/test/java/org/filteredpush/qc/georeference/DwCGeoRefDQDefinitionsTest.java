@@ -34,6 +34,28 @@ public class DwCGeoRefDQDefinitionsTest {
 	private static final Log logger = LogFactory.getLog(DwCGeoRefDQDefinitionsTest.class);
 	
 	/**
+	 * Only a two letter country code is valid, an uninterpretable buffer falls back to the default, 
+	 * and coordinates out of range are invalid.
+	 */
+	@Test
+	public void testCoordinatesCountrycodeConsistentInvalidInputsAndBuffer() {
+		for (String code : new String[] {"USA", "us", "United States", "U", " US"}) { 
+			DQResponse<ComplianceValue> result = DwCGeoRefDQ.validationCoordinatesCountrycodeConsistent("40", "-100", code, null, null);
+			assertEquals("[" + code + "]", ResultState.INTERNAL_PREREQUISITES_NOT_MET.getLabel(), result.getResultState().getLabel());
+			assertFalse(GEOUtil.isEmpty(result.getComment()));
+		}
+		DQResponse<ComplianceValue> result = DwCGeoRefDQ.validationCoordinatesCountrycodeConsistent("91", "-100", "US", null, null);
+		assertEquals(ResultState.INTERNAL_PREREQUISITES_NOT_MET.getLabel(), result.getResultState().getLabel());
+		result = DwCGeoRefDQ.validationCoordinatesCountrycodeConsistent("40", "-100", "US", "not a number", null);
+		assertEquals(ResultState.RUN_HAS_RESULT.getLabel(), result.getResultState().getLabel());
+		assertEquals(ComplianceValue.COMPLIANT.getLabel(), result.getValue().getLabel());
+		result = DwCGeoRefDQ.validationCoordinatesCountrycodeConsistent("40", "-100", "US", "-5", null);
+		assertEquals(ResultState.RUN_HAS_RESULT.getLabel(), result.getResultState().getLabel());
+		result = DwCGeoRefDQ.validationCoordinatesCountrycodeConsistent("40", "-100", "US", null, "not a source authority");
+		assertEquals(ResultState.EXTERNAL_PREREQUISITES_NOT_MET.getLabel(), result.getResultState().getLabel());
+	}
+
+	/**
 	 * Test method for {@link org.filteredpush.qc.georeference.DwCGeoRefDQ#validationCoordinatesCountrycodeConsistent(java.lang.String, java.lang.String, java.lang.String, java.lang.String)}.
 	 */
 	@Test
