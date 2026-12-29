@@ -597,4 +597,29 @@ public class GettyLookupTest {
 		assertNull(result.getValue());
 	}
 
+
+	/**
+	 * A country name is found in a parentage by its whole leading words, not by substring.
+	 */
+	@Test
+	public void testParentageContainsCountry() {
+		assertTrue(GEOUtil.parentageContainsCountry("Niger (nation), Africa (continent), World", "Niger"));
+		assertTrue(GEOUtil.parentageContainsCountry("Georgia (state), United States (nation), North America (continent)", "United States"));
+		assertTrue(GEOUtil.parentageContainsCountry("Lagos (state), Nigeria (nation), Africa (continent)", "Nigeria"));
+		assertFalse(GEOUtil.parentageContainsCountry("Lagos (state), Nigeria (nation), Africa (continent)", "Niger"));
+		assertFalse(GEOUtil.parentageContainsCountry("Niger (nation), Africa", "Nigeria"));
+		assertFalse(GEOUtil.parentageContainsCountry("Georgia (state), United States (nation)", "States"));
+		assertFalse(GEOUtil.parentageContainsCountry(null, "Niger"));
+		assertFalse(GEOUtil.parentageContainsCountry("Niger (nation)", null));
+	}
+
+	/**
+	 * A parentage without a nation atom has no nation, this must not be an error.
+	 */
+	@Test
+	public void testExtractNationFromParentageWithoutNation() {
+		assertNull(GettyLookup.extractNationFromParentage("Georgia (state), North America (continent)"));
+		assertNull(GettyLookup.extractNationFromParentage(null));
+		assertEquals("United States", GettyLookup.extractNationFromParentage("Georgia (state), United States (nation)"));
+	}
 }

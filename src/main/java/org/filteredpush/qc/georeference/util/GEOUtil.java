@@ -942,6 +942,31 @@ public class GEOUtil {
     }
 
         /**
+     * Does a Getty TGN parentage string (comma separated atoms such as "Georgia (state), United States (nation)")
+     * contain a country name?  An atom matches if it starts with the whole words of the country name,
+     * so that extraneous text after the name (the place type) is allowed, but a name that merely begins
+     * with the same letters does not match (Niger is not found in "Nigeria (nation)").
+     *
+     * @param parentage the parentage to search.
+     * @param country the country name to find.
+     * @return true if an atom of the parentage begins with the words of the country name.
+     */
+    public static boolean parentageContainsCountry(String parentage, String country) { 
+    	if (isEmpty(parentage) || isEmpty(country)) { 
+    		return false;
+    	}
+    	String wanted = country.trim().toLowerCase();
+    	for (String atom : parentage.split(",")) { 
+    		String candidate = atom.trim().toLowerCase();
+    		if (candidate.equals(wanted) 
+    				|| (candidate.startsWith(wanted) && !Character.isLetterOrDigit(candidate.charAt(wanted.length())))) { 
+    			return true;
+    		}
+    	}
+    	return false;
+    }
+
+    /**
      * Does a value begin or end with a whitespace, control or other non-printing character
      * (including no-break and zero width spaces)?
      *

@@ -368,9 +368,10 @@ public class GettyLookup {
 						        }
 						    }
 							String preferredParentage = subject.getPreferredParent();
-							String nationNameFromParentage = extractNationFromParentage(preferredParentage).trim();
-						    if (!GEOUtil.isEmpty(nationNameFromParentage) && !retval.contains(nationNameFromParentage)) {
-						        retval.add(nationNameFromParentage);
+							String nationNameFromParentage = extractNationFromParentage(preferredParentage);
+						    // a match with no nation atom in its parentage contributes no alternative name
+						    if (!GEOUtil.isEmpty(nationNameFromParentage) && !retval.contains(nationNameFromParentage.trim())) {
+						        retval.add(nationNameFromParentage.trim());
 						    }
 						}
 					}
@@ -422,7 +423,7 @@ public class GettyLookup {
 	 * @param parentage a {@link java.lang.String} object.
 	 * @return a {@link java.lang.String} object, e.g. "United States", or null if no nation is found.
 	 */
-	private static String extractNationFromParentage(String parentage) {
+	public static String extractNationFromParentage(String parentage) {
 	    if (GEOUtil.isEmpty(parentage)) {
 	        return null;
 	    }

@@ -3240,7 +3240,7 @@ public class DwCGeoRefDQ{
         							logger.debug(primaryParentage);
         							if (primaryParentage!=null) { 
         								hasSomeParentage = true;
-        								if (primaryParentage.contains(preferredCountry)) { 
+        								if (GEOUtil.parentageContainsCountry(primaryParentage, preferredCountry)) { 
         									matchCount++;
         									primaryParentages.append(primaryParentage);
         								}
@@ -3255,6 +3255,10 @@ public class DwCGeoRefDQ{
         								result.setResultState(ResultState.RUN_HAS_RESULT);
         								result.setValue(ComplianceValue.COMPLIANT);
         								result.addComment("The dwc:country ["+country+"] as ["+preferredCountry+"] was found in the parentage ["+primaryParentage+"] of dwc:stateProvince ["+stateProvince+"] in the Getty TGN");
+        							} else if (matchCount==0 && primaryMatches.size()==1 && GettyLookup.extractNationFromParentage(primaryParentage)==null) { 
+        								result.setResultState(ResultState.RUN_HAS_RESULT);
+        								result.setValue(ComplianceValue.COMPLIANT);
+        								result.addComment("dwc:stateProvince ["+stateProvince+"] matches a single entity in the Getty TGN, whose parentage ["+primaryParentage+"] has no nation level atom to compare with dwc:country ["+country+"]");
         							} else if (matchCount==0) { 
         								result.setResultState(ResultState.RUN_HAS_RESULT);
         								result.setValue(ComplianceValue.NOT_COMPLIANT);
