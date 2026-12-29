@@ -1843,6 +1843,31 @@ public class DwCGeoRefDQDefinitionsTest {
 	}
 	
 	/**
+	 * Abbreviated yard and mile units are interpreted (stray } in the patterns).
+	 */
+	@Test
+	public void testAmendmentMinelevationMaxelevationFromVerbatimYardsMiles() {
+		String[][] cases = {
+			{ "15 yd", Double.toString(15 * GEOUtil.YARDS_TO_METERS), Double.toString(15 * GEOUtil.YARDS_TO_METERS) },
+			{ "15 yd.", Double.toString(15 * GEOUtil.YARDS_TO_METERS), Double.toString(15 * GEOUtil.YARDS_TO_METERS) },
+			{ "15 yds", Double.toString(15 * GEOUtil.YARDS_TO_METERS), Double.toString(15 * GEOUtil.YARDS_TO_METERS) },
+			{ "15 yards", Double.toString(15 * GEOUtil.YARDS_TO_METERS), Double.toString(15 * GEOUtil.YARDS_TO_METERS) },
+			{ "100-200 yd", "91.44", "182.88" },
+			{ "15 mi", Double.toString(15 * GEOUtil.MILES_TO_METERS), Double.toString(15 * GEOUtil.MILES_TO_METERS) },
+			{ "15 mi.", Double.toString(15 * GEOUtil.MILES_TO_METERS), Double.toString(15 * GEOUtil.MILES_TO_METERS) },
+			{ "15 miles", Double.toString(15 * GEOUtil.MILES_TO_METERS), Double.toString(15 * GEOUtil.MILES_TO_METERS) },
+		};
+		for (String[] c : cases) {
+			DQResponse<AmendmentValue> result = DwCGeoRefDQ.amendmentMinelevationMaxelevationFromVerbatim(c[0], "", "");
+			assertEquals(c[0], ResultState.FILLED_IN.getLabel(), result.getResultState().getLabel());
+			assertEquals(c[0], c[1], result.getValue().getObject().get("dwc:minimumElevationInMeters"));
+			assertEquals(c[0], c[2], result.getValue().getObject().get("dwc:maximumElevationInMeters"));
+		}
+		DQResponse<AmendmentValue> result = DwCGeoRefDQ.amendmentMinelevationMaxelevationFromVerbatim("15 yd}yds", "", "");
+		assertEquals(ResultState.NOT_AMENDED.getLabel(), result.getResultState().getLabel());
+	}
+
+	/**
 	 * Test method for {@link org.filteredpush.qc.georeference.DwCGeoRefDQ#amendmentMinelevationMaxelevationFromVerbatim(java.lang.String, java.lang.String, java.lang.String)}.
 	 */
 	@Test

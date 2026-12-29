@@ -1911,7 +1911,7 @@ public class DwCGeoRefDQ{
         			}
         			result.setValue(new AmendmentValue(values));
         			result.setResultState(ResultState.FILLED_IN);
-        		} else if (simplified.matches("^[0-9]+([.]{0,1}[0-9]*){0,1} *([yY]ards|[Yy]ard|[yY]d[.]{0,1}}[yY]ds[.]{0,1}){1}$")) {
+        		} else if (simplified.matches("^[0-9]+([.]{0,1}[0-9]*){0,1} *([yY]ards|[Yy]ard|[yY]d[.]{0,1}|[yY]ds[.]{0,1}){1}$")) {
         			// Yards, single value, e.g. 15 yd
         			String cleaned = simplified.replaceAll("[ Yyards]+", "").trim();
         			cleaned = cleaned.replaceAll("[.]$","");
@@ -1924,7 +1924,7 @@ public class DwCGeoRefDQ{
         			values.put("dwc:maximumElevationInMeters", Double.toString(min));
         			result.setValue(new AmendmentValue(values));
         			result.setResultState(ResultState.FILLED_IN);
-        		} else if (simplified.matches("^[0-9]+([.]{0,1}[0-9]*){0,1}[ to-]{0,4}[0-9]+([.]{0,1}[0-9]*){0,1} *([yY]ards|[Yy]ard|[yY]d[.]{0,1}}[yY]ds[.]{0,1}){1}$")) { 
+        		} else if (simplified.matches("^[0-9]+([.]{0,1}[0-9]*){0,1}[ to-]{0,4}[0-9]+([.]{0,1}[0-9]*){0,1} *([yY]ards|[Yy]ard|[yY]d[.]{0,1}|[yY]ds[.]{0,1}){1}$")) { 
         			//Yards, range e.g. 1000-1500 yd
         			String cleaned = simplified.replaceAll(" ", "");
         			cleaned = cleaned.replace("to","-");
@@ -1955,7 +1955,7 @@ public class DwCGeoRefDQ{
         			}
         			result.setValue(new AmendmentValue(values));
         			result.setResultState(ResultState.FILLED_IN); 
-        		} else if (simplified.matches("^[0-9]+([.]{0,1}[0-9]*){0,1} *([mM]iles|[Mm]ile|[Mm]i[.]{0,1}}){1}$")) {
+        		} else if (simplified.matches("^[0-9]+([.]{0,1}[0-9]*){0,1} *([mM]iles|[Mm]ile|[Mm]i[.]{0,1}){1}$")) {
         			// Miles, single value, e.g. 15 miles
         			String cleaned = simplified.replaceAll("[ mMiles]+", "").trim();
         			cleaned = cleaned.replaceAll("[.]$","");
