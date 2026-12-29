@@ -2295,6 +2295,20 @@ public class DwCGeoRefDQDefinitionsTest {
 	}
 
 	/**
+	 * Authorities other than WoRMS for bdqval:taxonIsMarine and the union of land and minor islands 
+	 * for bdqval:geospatialLand are not supported, which is detected before any service is called.
+	 */
+	@Test
+	public void testvalidationCoordinatesTerrestrialmarineUnsupportedAuthorities() {
+		DQResponse<ComplianceValue> result = DwCGeoRefDQ.validationCoordinatesTerrestrialmarine("-24.9", "136.2", "Puma concolor", "WoRMS", "Natural Earth", "noassumption", "3000");
+		assertEquals(ResultState.EXTERNAL_PREREQUISITES_NOT_MET.getLabel(), result.getResultState().getLabel());
+		assertFalse(result.getComment().trim().isEmpty());
+		result = DwCGeoRefDQ.validationCoordinatesTerrestrialmarine("-24.9", "136.2", "Puma concolor", "Catalogue of Life", "NE_LAND_UNION_ISLANDS", "noassumption", "3000");
+		assertEquals(ResultState.EXTERNAL_PREREQUISITES_NOT_MET.getLabel(), result.getResultState().getLabel());
+		assertFalse(result.getComment().trim().isEmpty());
+	}
+
+	/**
 	 * Test method for issueCoordinatesCenterofcountry()
 	 */
 	@Test

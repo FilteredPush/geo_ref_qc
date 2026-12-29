@@ -3392,6 +3392,12 @@ public class DwCGeoRefDQ{
         	if (sourceAuthorityTaxon.getAuthority().equals(EnumSciNameSourceAuthority.INVALID)) { 
         		throw new SourceAuthorityException("Invalid Source Authority");
         	}
+        	if (!sourceAuthoritySpatial.getAuthority().equals(EnumGeoRefSourceAuthority.NE_LAND_UNION_ISLANDS)) { 
+        		throw new SourceAuthorityException("Unsupported source authority for bdqval:geospatialLand ["+geospatialLand+"]");
+        	}
+        	if (!sourceAuthorityTaxon.getAuthority().equals(EnumSciNameSourceAuthority.WORMS)) { 
+        		throw new org.filteredpush.qc.sciname.SourceAuthorityException("Unsupported source authority for bdqval:taxonIsMarine ["+taxonIsMarine+"]");
+        	}
         	if (GEOUtil.isEmpty(scientificName)) { 
         		result.setResultState(ResultState.INTERNAL_PREREQUISITES_NOT_MET);
         		result.addComment("The value provided for dwc:scientificName is empty");
@@ -3457,19 +3463,25 @@ public class DwCGeoRefDQ{
 						// We got at least one result
 						logger.debug(validationResponse.getMatchDescription());
 						boolean matched = false;
-						if (validationResponse.getMatchDescription().equals(NameComparison.MATCH_EXACT)) { 
+						String matchDescription = validationResponse.getMatchDescription();
+						String nameMatchDescription = validationResponse.getNameMatchDescription();
+						if (matchDescription==null) { 
+							// no description of how the name matched, so no match.
+							matchDescription = "";
+						}
+						if (matchDescription.equals(NameComparison.MATCH_EXACT)) { 
 							// exact match 
 							matched = true;
-						} else if (NameComparison.isPlausibleAuthorMatch(validationResponse.getMatchDescription())) {
+						} else if (NameComparison.isPlausibleAuthorMatch(matchDescription)) {
 							// match where author matching is plausibly the same name, includes author added
 							matched = true;
-						} else if (validationResponse.getMatchDescription().equals(NameComparison.SNMATCH_SUBGENUS)) { 
+						} else if (matchDescription.equals(NameComparison.SNMATCH_SUBGENUS)) { 
 							// matching except subgenus added in one case
 							matched = true;
 						} else if (
-							validationResponse.getMatchDescription().startsWith(NameComparison.MATCH_MULTIPLE) 
+							matchDescription.startsWith(NameComparison.MATCH_MULTIPLE) 
 							&& GEOUtil.isEmpty(toValidate.getAuthorship())
-							&& validationResponse.getNameMatchDescription().equals(NameComparison.MATCH_EXACT)
+							&& NameComparison.MATCH_EXACT.equals(nameMatchDescription)
 						) { 
 							matched = true;
 						}
@@ -3556,7 +3568,16 @@ public class DwCGeoRefDQ{
         				// evaluate against geospatial data
        					Double lat = GEOUtil.parseLatitude(decimalLatitude.trim());
        					Double lon = GEOUtil.parseLongitude(decimalLongitude.trim());
-       					Double buffer_meters = Double.parseDouble(spatialBufferInMeters);
+       					// an unreadable, non-finite or negative buffer falls back to the default of 3000 meters.
+       					Double buffer_meters = 3000d;
+       					try { 
+       						double parsedBuffer = Double.parseDouble(spatialBufferInMeters.trim());
+       						if (!Double.isNaN(parsedBuffer) && !Double.isInfinite(parsedBuffer) && parsedBuffer >= 0d) { 
+       							buffer_meters = parsedBuffer;
+       						}
+       					} catch (NumberFormatException e) { 
+       						logger.debug(e.getMessage());
+       					}
         				if (marine) { 
         					
         					if (GEOUtil.isOnOrNearLand(lon, lat, false, buffer_meters)) { 
