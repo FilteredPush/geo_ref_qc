@@ -80,8 +80,8 @@ public class DwCGeoRefDQDefaults extends DwCGeoRefDQ {
    public DQResponse<AmendmentValue> amendmentGeodeticdatumAssumeddefault(
    		@ActedUpon("dwc:coordinateUncertaintyInMeters") String coordinateUncertaintyInMeters, 
    		@ActedUpon("dwc:geodeticDatum") String geodeticDatum,
-   		@ActedUpon("dwc:decimalLatitude") String decimalLatitude,
-   		@ActedUpon("dwc:decimalLongitude") String decimalLongitude)
+   		@Consulted("dwc:decimalLatitude") String decimalLatitude,
+   		@Consulted("dwc:decimalLongitude") String decimalLongitude)
    {
 	   return DwCGeoRefDQ.amendmentGeodeticdatumAssumeddefault(coordinateUncertaintyInMeters, geodeticDatum, decimalLatitude, decimalLongitude, null);
    }
@@ -422,7 +422,7 @@ public class DwCGeoRefDQDefaults extends DwCGeoRefDQ {
     public static DQResponse<IssueValue> issueCoordinatesCenterofcountry(
         @ActedUpon("dwc:decimalLatitude") String decimalLatitude, 
         @ActedUpon("dwc:decimalLongitude") String decimalLongitude, 
-        @Consulted("dwc:countryCode") String countryCode,
+        @ActedUpon("dwc:countryCode") String countryCode,
         @Consulted("dwc:coordinateUncertaintyInMeters") String coordinateUncertaintyInMeters
     ) {
     	return DwCGeoRefDQ.issueCoordinatesCenterofcountry(decimalLatitude, decimalLongitude, countryCode, coordinateUncertaintyInMeters, null, null);
