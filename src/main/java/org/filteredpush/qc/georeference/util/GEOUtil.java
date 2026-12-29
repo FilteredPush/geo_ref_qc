@@ -664,22 +664,35 @@ public class GEOUtil {
 	 * @return true if latitude/longitude is inside or within distanceKm of a primary division (state/province) of a given country.
 	 */
 	public static boolean isPointNearPrimaryAllowDuplicates(String primaryDivision, double latitude, double longitude, double distanceKm) {
+		try {
+			return isPointNearPrimaryAllowDuplicatesOrThrow(primaryDivision, latitude, longitude, distanceKm);
+		} catch (IOException e) {
+			logger.debug(e.getMessage());
+		}
+		return false;
+	}
+
+	/**
+	 * As {@link #isPointNearPrimaryAllowDuplicates(String, double, double, double)}, but a failure to read the
+	 * primary division data set is thrown instead of being reported as no match.
+	 *
+	 * @param primaryDivision the state/province to look up, matched as by {@link #primaryDivisionNameFilter(String)}
+	 * @param latitude of the point
+	 * @param longitude of the point
+	 * @param distanceKm buffer around the geometry of the primary division, in km
+	 * @return true if the point is within the buffer of a geometry of a matching primary division
+	 * @throws IOException if the primary division data set cannot be read
+	 */
+	public static boolean isPointNearPrimaryAllowDuplicatesOrThrow(String primaryDivision, double latitude, double longitude, double distanceKm) throws IOException {
 		boolean result = false;
 		URL countryShapeFile = GEOUtil.class.getResource("/org.filteredpush.kuration.services/ne_10m_admin_1_states_provinces.shp");
 		try {
 			SimpleFeatureSource featureSource = SharedShapefiles.getFeatureSource(countryShapeFile);
 			double distanceD = distanceKm / 111d; // GeoTools ignores units, uses units of underlying projection (degrees in this case), fudge by dividing km by number of km in one degree of latitude (this will describe a wide ellipse far north or south).
 			
-            String sanitized =  escapeForILike(primaryDivision);
             StringBuffer filterString = new StringBuffer();
             filterString.append("(");
-            filterString.append("name ILIKE '"+ sanitized +"' ");
-            filterString.append("OR name_alt ILIKE '"+ sanitized +"' ");
-            filterString.append("OR name_local ILIKE '"+ sanitized +"' ");
-            filterString.append("OR gn_name ILIKE '"+ sanitized +"' ");
-            filterString.append("OR gns_name ILIKE '"+ sanitized +"' ");
-            filterString.append("OR woe_label ILIKE '"+ sanitized +"%' ");
-            filterString.append("OR woe_name ILIKE '"+ sanitized +"%'");
+            filterString.append(primaryDivisionNameFilter(primaryDivision));
             filterString.append(") AND (");
 			filterString.append("DWITHIN(the_geom, POINT(" + Double.toString(longitude) + " " + Double.toString(latitude) + "), "+ distanceD +", kilometers)");
             filterString.append(")");
@@ -687,12 +700,42 @@ public class GEOUtil {
             Filter filter = ECQL.toFilter(filterString.toString());
 			SimpleFeatureCollection collection=featureSource.getFeatures(filter);
 			result = !collection.isEmpty();
-		} catch (IOException e) {
-			logger.debug(e.getMessage());
 		} catch (CQLException e) {
 			logger.debug(e.getMessage());
 		}
 		return result;
+	}
+
+	/**
+	 * ECQL condition that selects the primary division (admin-1) records that a state/province value names.
+	 * The value is trimmed and matched case-insensitively against the whole of name, name_local, gn_name 
+	 * and gns_name, against the whole of name_alt or against any one entry of name_alt (a list separated 
+	 * by |, only when the value itself contains no |), and against the whole or the leading name of
+	 * woe_label and woe_name (labels are in the form "Name, CC, Country"), so that a part of a name does
+	 * not match.
+	 *
+	 * @param primaryDivision the value to match, null is treated as empty
+	 * @return the condition, to be embedded in a filter
+	 */
+	public static String primaryDivisionNameFilter(String primaryDivision) { 
+		String value = primaryDivision==null ? "" : primaryDivision.strip();
+		String sanitized = escapeForILike(value);
+		StringBuffer filterString = new StringBuffer();
+		filterString.append("name ILIKE '"+ sanitized +"' ");
+		filterString.append("OR name_alt ILIKE '"+ sanitized +"' ");
+		if (value.indexOf('|') < 0) { 
+			filterString.append("OR name_alt ILIKE '"+ sanitized +"|%' ");
+			filterString.append("OR name_alt ILIKE '%|"+ sanitized +"' ");
+			filterString.append("OR name_alt ILIKE '%|"+ sanitized +"|%' ");
+		}
+		filterString.append("OR name_local ILIKE '"+ sanitized +"' ");
+		filterString.append("OR gn_name ILIKE '"+ sanitized +"' ");
+		filterString.append("OR gns_name ILIKE '"+ sanitized +"' ");
+		filterString.append("OR woe_label ILIKE '"+ sanitized +"' ");
+		filterString.append("OR woe_label ILIKE '"+ sanitized +",%' ");
+		filterString.append("OR woe_name ILIKE '"+ sanitized +"' ");
+		filterString.append("OR woe_name ILIKE '"+ sanitized +",%'");
+		return filterString.toString();
 	}
 
 	/**
@@ -783,32 +826,32 @@ public class GEOUtil {
 	 * @return a boolean true if found, otherwise false.
 	 */
 	public static boolean isPrimaryAloneKnown(String primaryDivision) { 
+		try {
+			return isPrimaryAloneKnownOrThrow(primaryDivision);
+		} catch (IOException e) {
+			logger.debug(e.getMessage(),e);
+		}
+		return false;
+	}
+
+	/**
+	 * As {@link #isPrimaryAloneKnown(String)}, but a failure to read the primary division data set
+	 * is thrown instead of being reported as not found.
+	 *
+	 * @param primaryDivision the state/province to look up, matched as by {@link #primaryDivisionNameFilter(String)}
+	 * @return true if found, otherwise false.
+	 * @throws IOException if the primary division data set cannot be read
+	 */
+	public static boolean isPrimaryAloneKnownOrThrow(String primaryDivision) throws IOException { 
 		boolean result = false;
         URL countryShapeFile = GEOUtil.class.getResource("/org.filteredpush.kuration.services/ne_10m_admin_1_states_provinces.shp");
 		try {
 			SimpleFeatureSource featureSource = SharedShapefiles.getFeatureSource(countryShapeFile);
-            
-            String sanitized =  escapeForILike(primaryDivision);
-            StringBuffer filterString = new StringBuffer();
-            filterString.append("name ILIKE '"+ sanitized +"' ");
-            filterString.append("OR name_alt ILIKE '"+ sanitized +"' ");
-            filterString.append("OR name_local ILIKE '"+ sanitized +"' ");
-            filterString.append("OR gn_name ILIKE '"+ sanitized +"' ");
-            filterString.append("OR gns_name ILIKE '"+ sanitized +"' ");
-            filterString.append("OR woe_label ILIKE '"+ sanitized +"%' ");
-            filterString.append("OR woe_name ILIKE '"+ sanitized +"%'");
-            logger.debug(filterString);
-            Filter filter = ECQL.toFilter(filterString.toString());
-		    // Filter filter = ECQL.toFilter("name ILIKE '"+ primaryDivision +"'");
+            Filter filter = ECQL.toFilter(primaryDivisionNameFilter(primaryDivision));
 		    SimpleFeatureCollection collection=featureSource.getFeatures(filter);
-		    logger.debug(collection.size());
-		    if (collection!=null && collection.size()>0) { 
-		        result = !collection.isEmpty();
-		    }
-		} catch (IOException e) {
-			logger.debug(e.getMessage(),e);
+		    result = collection!=null && !collection.isEmpty();
 		} catch (CQLException e) {
-			System.out.println("GEOUtil.isPrimaryKnown error: " + e.getMessage());
+			logger.debug("GEOUtil.isPrimaryAloneKnown error: " + e.getMessage());
 		}
 		return result;
 	}

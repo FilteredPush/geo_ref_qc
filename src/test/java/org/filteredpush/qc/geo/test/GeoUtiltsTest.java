@@ -321,6 +321,18 @@ public class GeoUtiltsTest {
 	}
 	
 	@Test
+	public void testPrimaryDivisionNameFilterMatchesEntriesOfNameAlt() { 
+		assertTrue(GEOUtil.isPrimaryAloneKnown("İstanbul"));
+		assertTrue(GEOUtil.isPrimaryAloneKnown("Constantinople"));
+		assertFalse(GEOUtil.isPrimaryAloneKnown("Constantinop"));
+		assertFalse(GEOUtil.isPrimaryAloneKnown("İstanbul|Constantinople"));
+		assertFalse(GEOUtil.isPrimaryAloneKnown("Calif"));
+		assertTrue(GEOUtil.isPrimaryAloneKnown("Badghis"));
+		assertFalse(GEOUtil.primaryDivisionNameFilter("A|B").contains("name_alt ILIKE '%|"));
+		assertTrue(GEOUtil.primaryDivisionNameFilter("AB").contains("name_alt ILIKE '%|AB|%'"));
+	}
+
+	@Test
 	public void testNearCountry() { 
 		assertTrue(GEOUtil.isCountryKnown("United States"));
 		

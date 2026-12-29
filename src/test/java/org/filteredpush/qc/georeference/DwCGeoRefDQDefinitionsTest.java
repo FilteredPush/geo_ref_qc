@@ -2412,4 +2412,50 @@ public class DwCGeoRefDQDefinitionsTest {
 			assertFalse(GEOUtil.isEmpty(result.getComment()));
 		}
 	}
+
+	private static void assertStateProvince(ResultState state, ComplianceValue value, String lat, String lng, String stateProvince, String authority, String buffer) { 
+		DQResponse<ComplianceValue> result = DwCGeoRefDQ.validationCoordinatesStateprovinceConsistent(lat, lng, stateProvince, authority, buffer);
+		assertEquals(stateProvince, state, result.getResultState());
+		assertEquals(stateProvince, value, result.getValue());
+		assertFalse(GEOUtil.isEmpty(result.getComment()));
+	}
+
+	@Test
+	public void testStateprovinceConsistentNameAlt() { 
+		ResultState has = ResultState.RUN_HAS_RESULT;
+		ResultState internal = ResultState.INTERNAL_PREREQUISITES_NOT_MET;
+		String[] istanbul = {"41.01", "28.97"};
+		for (String name : new String[] {"Istanbul", "İstanbul", "İSTANBUL", "Constantinople", "Stamboul", " Istanbul "}) { 
+			assertStateProvince(has, ComplianceValue.COMPLIANT, istanbul[0], istanbul[1], name, null, null);
+		}
+		assertStateProvince(has, ComplianceValue.COMPLIANT, "38.42", "27.14", "İzmir", null, null);
+		assertStateProvince(has, ComplianceValue.NOT_COMPLIANT, "38.42", "27.14", "İstanbul", null, null);
+		assertStateProvince(has, ComplianceValue.COMPLIANT, "40.41", "49.87", "Baku city", null, null);
+		// parts of an entry, values with the list separator, wildcards and the escape character are not matches
+		for (String name : new String[] {"stanbul", "Constantinop", "İstanbul|Constantinople", "İstanbul|", "|Constantinople", "Ist%", "İstanb_l", "Constantinople\\", "Calif", "Istanbul,"}) { 
+			assertStateProvince(internal, null, istanbul[0], istanbul[1], name, null, null);
+		}
+	}
+
+	@Test
+	public void testStateprovinceConsistentPrerequisites() { 
+		ResultState external = ResultState.EXTERNAL_PREREQUISITES_NOT_MET;
+		ResultState internal = ResultState.INTERNAL_PREREQUISITES_NOT_MET;
+		ResultState has = ResultState.RUN_HAS_RESULT;
+		// only the specified source authority is supported
+		for (String authority : new String[] {"Getty TGN", "datahub", "NE_10m_admin_0_countries", "ADM1 boundaries union EEZ", "not an authority"}) { 
+			assertStateProvince(external, null, "41.01", "28.97", "Istanbul", authority, null);
+		}
+		assertStateProvince(has, ComplianceValue.COMPLIANT, "41.01", "28.97", "Istanbul", "10m-admin-1 boundaries", null);
+		// invalid coordinates
+		for (String[] point : new String[][] {{"95", "28.97"}, {"41.01", "200"}, {"NaN", "28.97"}, {"41.01", "Infinity"}, {"abc", "28.97"}, {"", "28.97"}, {"41.01", ""}}) { 
+			assertStateProvince(internal, null, point[0], point[1], "Istanbul", null, null);
+		}
+		assertStateProvince(internal, null, "41.01", "28.97", "", null, null);
+		// an unusable buffer is the default of 3000 m
+		for (String buffer : new String[] {"-5", "NaN", "Infinity", "3 km", "", null}) { 
+			assertStateProvince(has, ComplianceValue.COMPLIANT, "41.01", "28.97", "Istanbul", null, buffer);
+		}
+		assertStateProvince(has, ComplianceValue.NOT_COMPLIANT, "38.42", "27.14", "Istanbul", null, "0");
+	}
 }

@@ -1460,14 +1460,21 @@ public class DwCGeoRefDQ{
         		throw new SourceAuthorityException("Invalid Source Authority");
         	}
         	
+        	if (!sourceAuthorityObject.getAuthority().equals(EnumGeoRefSourceAuthority.NE_ADMIN_1)) { 
+        		throw new SourceAuthorityException("Unsupported sourceAuthority: ["+sourceAuthority+"]");
+        	}
+        	
         	if (GEOUtil.isEmpty(spatialBufferInMeters)) { 
         		spatialBufferInMeters = "3000";
         	}
 
+        	// an uninterpretable, negative or non-finite buffer falls back to the default of 3000 meters.
         	Double buffer_km = 3d;
         	try { 
-        		buffer_km = Double.parseDouble(spatialBufferInMeters);
-        		buffer_km = buffer_km / 1000d;
+        		double bufferMeters = Double.parseDouble(spatialBufferInMeters.trim());
+        		if (!Double.isNaN(bufferMeters) && !Double.isInfinite(bufferMeters) && bufferMeters >= 0d) { 
+        			buffer_km = bufferMeters / 1000d;
+        		}
         	} catch (Exception e) {
         		buffer_km = 3d;
         	}
@@ -1483,13 +1490,14 @@ public class DwCGeoRefDQ{
         		result.addComment("The value provided for dwc:stateProvince is empty");
         	} else { 
         		try { 
-        			logger.debug(stateProvince);
-        			if (GEOUtil.isPrimaryAloneKnown(stateProvince)) { 
-        				Double lat = Double.parseDouble(decimalLatitude);
-        				Double lng = Double.parseDouble(decimalLongitude);
+        			Double lat = Double.parseDouble(decimalLatitude.trim());
+        			Double lng = Double.parseDouble(decimalLongitude.trim());
+        			if (lat.isNaN() || lng.isNaN() || Math.abs(lat) > 90d || Math.abs(lng) > 180d) { 
+        				throw new NumberFormatException("out of range");
+        			}
+        			if (GEOUtil.isPrimaryAloneKnownOrThrow(stateProvince)) { 
         				result.setResultState(ResultState.RUN_HAS_RESULT);
-        				logger.debug(GEOUtil.isPointNearPrimaryAllowDuplicates(stateProvince, lat, lng, buffer_km)); 
-        				if (GEOUtil.isPointNearPrimaryAllowDuplicates(stateProvince, lat, lng, buffer_km)) { 
+        				if (GEOUtil.isPointNearPrimaryAllowDuplicatesOrThrow(stateProvince, lat, lng, buffer_km)) { 
         					result.setValue(ComplianceValue.COMPLIANT);
         					result.addComment("Provided coordinate decimalLatitude=["+decimalLatitude+"], decimalLongitude=["+decimalLongitude+"] lies within the bounds of the provided stateProvince ["+stateProvince+"] (plus a spatial buffer of ["+spatialBufferInMeters+"]m).");
         				} else { 
@@ -1503,6 +1511,9 @@ public class DwCGeoRefDQ{
         		} catch (NumberFormatException e) { 
         			result.setResultState(ResultState.INTERNAL_PREREQUISITES_NOT_MET);
         			result.addComment("Error parsing numeric latitude/longitude from provided dwc:decimalLatitude ["+decimalLatitude+"] or dwc:decimalLongitude ["+ decimalLongitude +"].");
+        		} catch (IOException e) { 
+        			result.setResultState(ResultState.EXTERNAL_PREREQUISITES_NOT_MET);
+        			result.addComment("The primary division data set of the sourceAuthority could not be read: " + e.getMessage());
         		}
         	}
         } catch (SourceAuthorityException e) { 
