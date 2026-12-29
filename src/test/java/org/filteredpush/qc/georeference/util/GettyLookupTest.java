@@ -284,7 +284,7 @@ public class GettyLookupTest {
 	 * Test lookupParent, which makes a TGNGetParents request followed by a TGNGetSubject request.
 	 */
 	@Test
-	public void testLookupParent() {
+	public void testLookupParent() throws Exception {
 		pathResponses.put("/TGNService.asmx/TGNGetParents", "<Vocabulary><Parent_Subject_ID>7012149</Parent_Subject_ID></Vocabulary>");
 		pathResponses.put("/TGNService.asmx/TGNGetSubject", "<Vocabulary><Subject><Term_Text>United States</Term_Text></Subject></Vocabulary>");
 		GettyLookup lookup = new GettyLookup();
@@ -301,7 +301,27 @@ public class GettyLookupTest {
 		
 		// service failure
 		statusOverride = 500;
-		assertEquals("", lookup.lookupParent("7007711"));
+		try { 
+			lookup.lookupParent("7007711");
+			fail("A service failure must not be reported as no parent");
+		} catch (SourceAuthorityException e) { 
+			assertTrue(e.getMessage().contains("Getty TGN"));
+		}
+	}
+
+	/**
+	 * A service failure looking up the preferred name of a country is an exception, not an unmatched country.
+	 */
+	@Test
+	public void testGetPreferredCountryNameServiceFailure() throws Exception {
+		GettyLookup lookup = new GettyLookup();
+		statusOverride = 500;
+		try { 
+			lookup.getPreferredCountryName("Australia");
+			fail("A service failure must not be reported as no match");
+		} catch (SourceAuthorityException e) { 
+			assertTrue(e.getMessage().contains("Getty TGN"));
+		}
 	}
 
 	/**

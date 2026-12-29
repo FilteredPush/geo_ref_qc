@@ -5,6 +5,7 @@ package edu.getty.tgn.service;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.filteredpush.qc.georeference.SourceAuthorityException;
 import org.filteredpush.qc.georeference.util.GeoUtilSingleton;
 import org.filteredpush.qc.georeference.util.GettyLookup;
 
@@ -63,8 +64,9 @@ public class GettyTGNObject {
 	 *
 	 * @param subject a {@link edu.getty.tgn.objects.Vocabulary.Subject} object.
 	 * @param placeTypeID a {@link java.lang.String} object.
+	 * @throws SourceAuthorityException if the parentage had to be looked up and the Getty TGN could not be queried.
 	 */
-	public GettyTGNObject(Subject subject, String placeTypeID) { 
+	public GettyTGNObject(Subject subject, String placeTypeID) throws SourceAuthorityException { 
 		if (subject!=null) { 
 			this.name = subject.getPreferredTerm().getValue().replace("\\([a-z ]+\\)$", "").trim();
 			this.nameWithType = subject.getPreferredTerm().getValue();

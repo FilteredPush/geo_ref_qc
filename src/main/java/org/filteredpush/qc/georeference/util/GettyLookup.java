@@ -491,8 +491,9 @@ public class GettyLookup {
 				// TODO Auto-generated catch block
 				e.printStackTrace();
 			} catch (IOException e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
+				logger.error(e.getMessage());
+			} catch (SourceAuthorityException e) {
+				logger.error(e.getMessage());
 			}	
 		}
 		logger.debug(retval);
@@ -552,6 +553,8 @@ public class GettyLookup {
 					logger.debug(e.getMessage(),e);
 				} catch (IOException e) {
 					logger.debug(e.getMessage(),e);
+				} catch (SourceAuthorityException e) {
+					logger.debug(e.getMessage(),e);
 				}	
 			}
 		}
@@ -565,9 +568,10 @@ public class GettyLookup {
 	 * <p>getPreferredCountryName.</p>
 	 *
 	 * @param country a {@link java.lang.String} object.
-	 * @return a {@link java.lang.String} object.
+	 * @return the preferred name, or null if the country is not matched.
+	 * @throws SourceAuthorityException on an error querying the Getty TGN or interpreting its response.
 	 */
-	public String getPreferredCountryName(String country) { 
+	public String getPreferredCountryName(String country) throws SourceAuthorityException { 
 
 		String retval = null;
 
@@ -624,11 +628,11 @@ public class GettyLookup {
 					logger.debug(response.getCount().toString());
 				}
 			} catch (JAXBException e) {
-				logger.error(e.getMessage());
+				throw new SourceAuthorityException("Error querying the Getty TGN: " + e.getMessage());
 			} catch (MalformedURLException e) {
-				logger.error(e.getMessage());
+				throw new SourceAuthorityException("Error querying the Getty TGN: " + e.getMessage());
 			} catch (IOException e) {
-				logger.error(e.getMessage());
+				throw new SourceAuthorityException("Error querying the Getty TGN: " + e.getMessage());
 			}	
 		}
 		return retval;
@@ -667,7 +671,6 @@ public class GettyLookup {
 				System.out.println(subject.getPreferredTerm().getValue());
 				System.out.println(subject.getSubjectID());
 				System.out.println(subject.getPreferredParent());
-				GettyTGNObject stateProvinceObject = new GettyTGNObject(subject,placeTypeID);
 				retval = subject.getPreferredParent();
 			}
 		} catch (JAXBException e) {
@@ -726,6 +729,9 @@ public class GettyLookup {
 				logger.error(e.getMessage());
 			} catch (IOException e) {
 				logger.error(e.getMessage());
+			} catch (SourceAuthorityException e) {
+				logger.error(e.getMessage());
+				retval = null;
 			}	
 		} 
 		return retval;
@@ -791,10 +797,10 @@ public class GettyLookup {
 	 * the name of the parent.
 	 * 
 	 * @param subjectid the Getty TGN subject ID of the subject for which to find the parent.
-	 * @return the term text for the parent, or an empty string if no parent was found or on 
-	 *   an error querying the Getty TGN.
+	 * @return the term text for the parent, or an empty string if no parent was found.
+	 * @throws SourceAuthorityException on an error querying the Getty TGN or interpreting its response.
 	 */
-	public String lookupParent(String subjectid) { 
+	public String lookupParent(String subjectid) throws SourceAuthorityException { 
 		
 		String retval = "";
 		
@@ -830,20 +836,16 @@ public class GettyLookup {
 					logger.debug(nodes.getLength());
 				}
 			} catch (ParserConfigurationException e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
+				throw new SourceAuthorityException("Error accessing Getty TGN: " + e.getMessage());
 			} catch (SAXException e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
+				throw new SourceAuthorityException("Error accessing Getty TGN: " + e.getMessage());
 			}
     		
 			
 		} catch (MalformedURLException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
+			throw new SourceAuthorityException("Error accessing Getty TGN: " + e.getMessage());
 		} catch (IOException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
+			throw new SourceAuthorityException("Error accessing Getty TGN: " + e.getMessage());
 		}	
 		
     	return retval;

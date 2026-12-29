@@ -119,7 +119,7 @@ public class TGNWebServicesIT {
 	}
 	
 	@Test
-	public void testLookupParent() { 
+	public void testLookupParent() throws Exception { 
 		String subjectid = "7007517"; // Massachusetts
 		GettyLookup lookup = GeoUtilSingleton.getInstance().getGettyLookup();
 		String result = lookup.lookupParent(subjectid);
