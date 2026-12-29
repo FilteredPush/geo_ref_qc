@@ -941,7 +941,29 @@ public class GEOUtil {
     	return result;
     }
 
-    /**
+        /**
+     * Does a value begin or end with a whitespace, control or other non-printing character
+     * (including no-break and zero width spaces)?
+     *
+     * @param aString the string to check, null is false.
+     * @return true if the first or last character is whitespace or non-printing.
+     */
+    public static boolean hasLeadingOrTrailingNonPrinting(String aString) { 
+    	if (aString == null || aString.length() == 0) { 
+    		return false;
+    	}
+    	return isWhitespaceOrNonPrinting(aString.codePointAt(0)) 
+    			|| isWhitespaceOrNonPrinting(aString.codePointBefore(aString.length()));
+    }
+
+    private static boolean isWhitespaceOrNonPrinting(int codePoint) { 
+    	int type = Character.getType(codePoint);
+    	return Character.isWhitespace(codePoint) || Character.isSpaceChar(codePoint) 
+    			|| Character.isISOControl(codePoint) || type == Character.FORMAT 
+    			|| type == Character.LINE_SEPARATOR || type == Character.PARAGRAPH_SEPARATOR;
+    }
+
+/**
      * Does a string contain a non-blank value.
      *
      * @param aString to check

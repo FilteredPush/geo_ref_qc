@@ -2141,6 +2141,21 @@ public class DwCGeoRefDQDefinitionsTest {
 	}
 
 	/**
+	 * Leading or trailing whitespace or non-printing characters give NOT_COMPLIANT.
+	 */
+	@Test
+	public void testCountryCountrycodeConsistentWhitespace() {
+		String[][] cases = { {"Australia ", "AU"}, {" Australia", "AU"}, {"Australia\u00a0", "AU"}, 
+				{"Australia", "AU "}, {"Australia", "\u00a0AU"}, {"\u200bAustralia", "AU"} };
+		for (String[] c : cases) { 
+			DQResponse<ComplianceValue> r = DwCGeoRefDQ.validationCountryCountrycodeConsistent(c[0], c[1]);
+			assertEquals(ResultState.RUN_HAS_RESULT.getLabel(), r.getResultState().getLabel());
+			assertEquals(ComplianceValue.NOT_COMPLIANT, r.getValue());
+		}
+		assertEquals(ComplianceValue.COMPLIANT, DwCGeoRefDQ.validationCountryCountrycodeConsistent("Australia", "AU").getValue());
+	}
+
+	/**
 	 * Alpha-3 and numeric codes are amended to the alpha-2 code, not accepted as is.
 	 */
 	@Test

@@ -1729,6 +1729,15 @@ public class DwCGeoRefDQ{
         } else if (GEOUtil.isEmpty(country)) { 
         	result.setResultState(ResultState.INTERNAL_PREREQUISITES_NOT_MET);
         	result.addComment("the provided value for dwc:country is empty");
+        } else if (GEOUtil.hasLeadingOrTrailingNonPrinting(country)) {
+        	// notes case of leading or trailing whitespace or non-printing characters, which is not compliant.
+        	result.setResultState(ResultState.RUN_HAS_RESULT);
+        	result.setValue(ComplianceValue.NOT_COMPLIANT);
+        	result.addComment("the provided value for dwc:country has leading or trailing whitespace or non-printing characters, which is not compliant.");
+        } else if (GEOUtil.hasLeadingOrTrailingNonPrinting(countryCode)) {
+        	result.setResultState(ResultState.RUN_HAS_RESULT);
+        	result.setValue(ComplianceValue.NOT_COMPLIANT);
+        	result.addComment("the provided value for dwc:countryCode has leading or trailing whitespace or non-printing characters, which is not compliant.");
         } else if (countryCode.equals("XZ") && !GEOUtil.isEmpty(country)) { 
         		result.setResultState(ResultState.RUN_HAS_RESULT);
         		result.setValue(ComplianceValue.NOT_COMPLIANT);
@@ -1738,11 +1747,6 @@ public class DwCGeoRefDQ{
         //		result.setResultState(ResultState.RUN_HAS_RESULT);
         //		result.setValue(ComplianceValue.COMPLIANT);
         //		result.addComment("the provided value for dwc:country is empty, and dwc:countryCode=ZZ for empty");
-        } else if (!GEOUtil.isEmpty(country) && country.strip() != country) {
-        	// notes case of leading or trailing whitespace or non-printing characters, which is not compliant.
-        	result.setResultState(ResultState.RUN_HAS_RESULT);
-        	result.setValue(ComplianceValue.NOT_COMPLIANT);
-        	result.addComment("the provided value for dwc:country has leading or trailing whitespace or non-printing characters, which is not compliant.");
         } else { 
         	String foundName = CountryLookup.lookupCountryFromCode(countryCode);
         	if (foundName==null) { 
