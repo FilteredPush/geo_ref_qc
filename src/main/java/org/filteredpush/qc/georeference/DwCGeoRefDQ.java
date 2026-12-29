@@ -87,6 +87,7 @@ import org.datakurator.ffdq.api.result.*;
 public class DwCGeoRefDQ{
 	
 	private static final Log logger = LogFactory.getLog(DwCGeoRefDQ.class);
+    private static final java.util.regex.Pattern DECIMAL_NUMBER = java.util.regex.Pattern.compile("^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$");
     
     /**
      * Is the value of dwc:countryCode a valid ISO 3166-1-alpha-2 country code?
@@ -2428,15 +2429,27 @@ public class DwCGeoRefDQ{
     			// datum shift between the specified bdqval:defaultGeodeticDatum 
     			// and any other datum at the provided dwc:decimalLatitude 
     			// and dwc:decimalLongitude and instead report AMENDED; 
-    			Integer existingUncertainty = ((Double)Math.ceil(Double.parseDouble(coordinateUncertaintyInMeters))).intValue();
-    			Double latVal = Double.parseDouble(decimalLatitude);
-    			Double longVal = Double.parseDouble(decimalLongitude);
-    			Integer addedUncertainty = UnknownToWGS84Error.getErrorAtCoordinate(latVal, longVal);
-    			Integer totalUncertainty = existingUncertainty + addedUncertainty;
-        		result.addComment("Adding an uncertainty of ["+ addedUncertainty.toString() +"] meters to existing dwc coordinateUncertaintyInMeters of ["+coordinateUncertaintyInMeters+"] meters to account for the difference between any unknown datum and the assigned value of dwc:geodeticDatim of WGS84 for the provided cooordinates.");
-        		result.setResultState(ResultState.AMENDED);
-        		values.put("dwc:coordinateUncertaintyInMeters", totalUncertainty.toString());
-        		result.setValue(new AmendmentValue(values));
+    			try {
+    				if (!DECIMAL_NUMBER.matcher(coordinateUncertaintyInMeters.trim()).matches() 
+    						|| !DECIMAL_NUMBER.matcher(decimalLatitude.trim()).matches() 
+    						|| !DECIMAL_NUMBER.matcher(decimalLongitude.trim()).matches()) { 
+    					throw new NumberFormatException("Not a decimal number.");
+    				}
+    				Double latVal = Double.parseDouble(decimalLatitude.trim());
+    				Double longVal = Double.parseDouble(decimalLongitude.trim());
+    				if (latVal < -90d || latVal > 90d || longVal < -180d || longVal > 180d) { 
+    					throw new IllegalArgumentException("Coordinates outside the datum error grid.");
+    				}
+    				Integer existingUncertainty = ((Double)Math.ceil(Double.parseDouble(coordinateUncertaintyInMeters.trim()))).intValue();
+    				Integer addedUncertainty = UnknownToWGS84Error.getErrorAtCoordinate(latVal, longVal);
+    				Integer totalUncertainty = existingUncertainty + addedUncertainty;
+    				result.addComment("Adding an uncertainty of ["+ addedUncertainty.toString() +"] meters to existing dwc coordinateUncertaintyInMeters of ["+coordinateUncertaintyInMeters+"] meters to account for the difference between any unknown datum and the assigned value of dwc:geodeticDatim of WGS84 for the provided cooordinates.");
+    				result.setResultState(ResultState.AMENDED);
+    				values.put("dwc:coordinateUncertaintyInMeters", totalUncertainty.toString());
+    				result.setValue(new AmendmentValue(values));
+    			} catch (RuntimeException e) { 
+    				result.addComment("The uncertainty could not be amended, as dwc:coordinateUncertaintyInMeters, dwc:decimalLatitude and dwc:decimalLongitude are not all usable numbers within the datum error grid.");
+    			}
     		}
         } else { 
         	result.addComment("The provided geodeticDatum contains a value, not proposing a change");

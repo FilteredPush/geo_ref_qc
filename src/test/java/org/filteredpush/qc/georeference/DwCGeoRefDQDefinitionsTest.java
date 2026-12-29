@@ -2110,6 +2110,23 @@ public class DwCGeoRefDQDefinitionsTest {
 	}
 
 	/**
+	 * Unreadable uncertainty or coordinates leave the datum filled in without amending the uncertainty.
+	 */
+	@Test
+	public void testAmendmentGeodeticdatumAssumeddefaultUnreadableNumbers() {
+		DQResponse<AmendmentValue> result = DwCGeoRefDQ.amendmentGeodeticdatumAssumeddefault("100", "", "10", "10", null);
+		assertEquals(ResultState.AMENDED.getLabel(), result.getResultState().getLabel());
+		String[][] unusable = { {"abc", "10", "10"}, {"NaN", "10", "10"}, {"100", "NaN", "10"}, {"100", "Infinity", "10"}, {"5d", "10", "10"}, {"100", "10", "0x10"}, {"100", "100", "10"}, {"100", "10", "190"} };
+		for (String[] row : unusable) { 
+			result = DwCGeoRefDQ.amendmentGeodeticdatumAssumeddefault(row[0], "", row[1], row[2], null);
+			assertEquals(ResultState.FILLED_IN.getLabel(), result.getResultState().getLabel());
+			assertEquals("EPSG:4326", result.getValue().getObject().get("dwc:geodeticDatum"));
+			assertFalse(result.getValue().getObject().containsKey("dwc:coordinateUncertaintyInMeters"));
+			assertFalse(GEOUtil.isEmpty(result.getComment()));
+		}
+	}
+
+	/**
 	 * Timor-Leste, TL, is a country code.
 	 */
 	@Test
