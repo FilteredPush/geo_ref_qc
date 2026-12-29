@@ -2141,6 +2141,21 @@ public class DwCGeoRefDQDefinitionsTest {
 	}
 
 	/**
+	 * Alpha-3 and numeric codes are amended to the alpha-2 code, not accepted as is.
+	 */
+	@Test
+	public void testAmendmentCountrycodeStandardizedAlpha2Only() {
+		String[][] cases = { {"USA", "US"}, {"aus", "AU"}, {"036", "AU"}, {"au", "AU"}, {"Australia", "AU"} };
+		for (String[] c : cases) { 
+			DQResponse<AmendmentValue> result = DwCGeoRefDQ.amendmentCountrycodeStandardized(c[0]);
+			assertEquals(c[0], ResultState.AMENDED.getLabel(), result.getResultState().getLabel());
+			assertEquals(c[0], c[1], result.getValue().getObject().get("dwc:countryCode"));
+		}
+		DQResponse<AmendmentValue> result = DwCGeoRefDQ.amendmentCountrycodeStandardized("US");
+		assertEquals(ResultState.NOT_AMENDED.getLabel(), result.getResultState().getLabel());
+	}
+
+	/**
 	 * Timor-Leste, TL, is a country code.
 	 */
 	@Test

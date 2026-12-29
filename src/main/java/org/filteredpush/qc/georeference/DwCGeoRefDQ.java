@@ -968,12 +968,12 @@ public class DwCGeoRefDQ{
     		result.setResultState(ResultState.INTERNAL_PREREQUISITES_NOT_MET);
     		result.addComment("provided value for dwc:countryCode is empty.");
         } else { 
-        	if (CountryLookup.codeTwoLetterMatched(countryCode)) { 
+        	if (GEOUtil.isISOTwoLetterCountryCode(countryCode)) { 
         		result.setResultState(ResultState.NOT_AMENDED);
         		result.addComment("provided value for dwc:countryCode ["+countryCode+"] is a known ISO 3166-1-alpha-2 country code.");
         	} else { 
         		result.addComment("provided value for dwc:countryCode ["+countryCode+"] is not a known ISO 3166-1-alpha-2 country code.");
-        		if (CountryLookup.codeTwoLetterMatched(countryCode.trim().toUpperCase())) { 
+        		if (GEOUtil.isISOTwoLetterCountryCode(countryCode.trim().toUpperCase())) { 
         			result.addComment("changed case for dwc:countryCode ["+countryCode+"] to match a known ISO 3166-1-alpha-2 country code.");
         			result.setResultState(ResultState.AMENDED);
         			Map<String, String> values = new HashMap<>();
@@ -981,6 +981,10 @@ public class DwCGeoRefDQ{
         			result.setValue(new AmendmentValue(values));
         		} else { 
         			String match = CountryLookup.lookupCode2FromCodeName(countryCode.trim());
+        			if (match==null) { 
+        				// lower case alpha-3 codes
+        				match = CountryLookup.lookupCode2FromCodeName(countryCode.trim().toUpperCase());
+        			}
         			if (match!=null) { 
         				result.addComment("Match found for ISO 3166-1-alpha-2 country code.");
         				result.setResultState(ResultState.AMENDED);
