@@ -3804,20 +3804,26 @@ public class DwCGeoRefDQ{
 			spatialBufferInMeters = "5000";
 		}
 
-    	Double buffer_km = 5d;
+    	// an unreadable, non-finite or negative buffer falls back to the default of 5000 meters.
+    	double bufferMeters = 5000d;
     	try { 
-    		buffer_km = Double.parseDouble(spatialBufferInMeters);
-    		buffer_km = buffer_km / 1000d;
-    	} catch (Exception e) {
-    		buffer_km = 5d;
+    		double parsedBuffer = Double.parseDouble(spatialBufferInMeters.trim());
+    		if (!Double.isNaN(parsedBuffer) && !Double.isInfinite(parsedBuffer) && parsedBuffer >= 0d) { 
+    			bufferMeters = parsedBuffer;
+    		}
+    	} catch (NumberFormatException e) {
+    		logger.debug(e.getMessage());
     	}
+    	double buffer_km = bufferMeters / 1000d;
 		
         try { 
         	GeoRefSourceAuthority sourceAuthorityObject = new GeoRefSourceAuthority(sourceAuthority);
-        	if (sourceAuthorityObject.getAuthority().equals(EnumGeoRefSourceAuthority.INVALID)) { 
-        		throw new SourceAuthorityException("Invalid Source Authority");
+        	if (!sourceAuthorityObject.getAuthority().equals(EnumGeoRefSourceAuthority.GBIF_CENTROIDS)) { 
+        		throw new SourceAuthorityException("Unsupported source authority ["+sourceAuthority+"]");
         	}
 
+        	Double dLatitude = null;
+        	Double dLongitude = null;
         	if (GEOUtil.isEmpty(decimalLatitude)) { 
         		result.setResultState(ResultState.INTERNAL_PREREQUISITES_NOT_MET);
         		result.addComment("The value provided for dwc:decimalLatitude is empty");
@@ -3827,8 +3833,23 @@ public class DwCGeoRefDQ{
         	} else if (GEOUtil.isEmpty(countryCode)) { 
         		result.setResultState(ResultState.INTERNAL_PREREQUISITES_NOT_MET);
         		result.addComment("The value provided for dwc:countryCode is empty");
+        	} else if (!countryCode.matches("^[A-Z]{2}$")) { 
+        		result.setResultState(ResultState.INTERNAL_PREREQUISITES_NOT_MET);
+        		result.addComment("The value provided for dwc:countryCode ["+countryCode+"] is not a two letter country code.");
         	} else { 
+        		try { 
+        			dLatitude = Double.parseDouble(decimalLatitude.trim());
+        			dLongitude = Double.parseDouble(decimalLongitude.trim());
+        		} catch (NumberFormatException ex) { 
+        			dLatitude = null;
+        		}
+        		if (dLatitude==null || dLatitude.isNaN() || dLatitude.isInfinite() || dLongitude.isNaN() || dLongitude.isInfinite()) { 
+        			result.setResultState(ResultState.INTERNAL_PREREQUISITES_NOT_MET);
+        			result.addComment("Unable to interpret provided dwc:decimalLatitude ["+decimalLatitude+"] or dwc:decimalLongitude ["+decimalLongitude+"]");
+        		}
+        	}
 
+        	if (result.getResultState()==ResultState.NOT_RUN) { 
         		if (!GEOUtil.isEmpty(coordinateUncertaintyInMeters))  {
         			try { 
         				Double uncertaintyRadiusMeters = Double.parseDouble(coordinateUncertaintyInMeters);
@@ -3851,34 +3872,20 @@ public class DwCGeoRefDQ{
         		}
 
         		if (result.getResultState()==ResultState.NOT_RUN)  { 
-        			try { 
-
-        				Double dLongitude = Double.parseDouble(decimalLongitude);
-        				Double dLatitude = Double.parseDouble(decimalLatitude);
-
-        				if (GISDataLoader.isPointNearCentroid(dLongitude, dLatitude, countryCode, buffer_km)) { 
-        					result.setResultState(ResultState.RUN_HAS_RESULT);
-        					result.setValue(IssueValue.POTENTIAL_ISSUE);
-        					result.addComment("Provided dwc:decimalLatitude ["+decimalLatitude+"] and dwc:decimalLongitude ["+decimalLongitude+"] are within ["+spatialBufferInMeters+"]m of the centroid of the dwc:countryCode ["+countryCode+"], and may reflect a georeference for the entire country.");
-        				} else { 
-        					result.setResultState(ResultState.RUN_HAS_RESULT);
-        					result.setValue(IssueValue.NOT_ISSUE);
-        					result.addComment("Provided dwc:decimalLatitude ["+decimalLatitude+"] and dwc:decimalLongitude ["+decimalLongitude+"] are not near the centroid of the dwc:countryCode ["+countryCode+"].");
-        				}
-
-        			} catch (NumberFormatException ex) { 
-        				result.setResultState(ResultState.INTERNAL_PREREQUISITES_NOT_MET);
-        				result.addComment("Unable to interpret provided dwc:decimalLatitude ["+decimalLatitude+"] or dwc:decimalLongitude ["+decimalLongitude+"]");
+        			if (GISDataLoader.isPointNearCentroid(dLongitude, dLatitude, countryCode, buffer_km)) { 
+        				result.setResultState(ResultState.RUN_HAS_RESULT);
+        				result.setValue(IssueValue.POTENTIAL_ISSUE);
+        				result.addComment("Provided dwc:decimalLatitude ["+decimalLatitude+"] and dwc:decimalLongitude ["+decimalLongitude+"] are within ["+Double.toString(bufferMeters)+"]m of the centroid of the dwc:countryCode ["+countryCode+"], and may reflect a georeference for the entire country.");
+        			} else { 
+        				result.setResultState(ResultState.RUN_HAS_RESULT);
+        				result.setValue(IssueValue.NOT_ISSUE);
+        				result.addComment("Provided dwc:decimalLatitude ["+decimalLatitude+"] and dwc:decimalLongitude ["+decimalLongitude+"] are not near the centroid of the dwc:countryCode ["+countryCode+"].");
         			}
-        		}
-
-        		if (sourceAuthorityObject.getAuthority().equals(EnumGeoRefSourceAuthority.GBIF_CENTROIDS)) { 
-        		} else { 
-        			throw new SourceAuthorityException("Unsupported source authority ["+sourceAuthority+"]");
         		}
         	}
         } catch (SourceAuthorityException e) { 
         	result.setResultState(ResultState.EXTERNAL_PREREQUISITES_NOT_MET);
+        	result.setValue(null);
         	result.addComment("Error with specified Source Authority: " + e.getMessage());
         }
         

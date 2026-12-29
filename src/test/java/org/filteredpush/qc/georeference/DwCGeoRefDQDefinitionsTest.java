@@ -2269,6 +2269,32 @@ public class DwCGeoRefDQDefinitionsTest {
 	}
 
 	/**
+	 * Unsupported authorities are detected first, unusable buffers fall back to the default and
+	 * a country code other than two capital letters is invalid.
+	 */
+	@Test
+	public void testissueCoordinatesCenterofcountryEdgeCases() {
+		DQResponse<IssueValue> result = DwCGeoRefDQ.issueCoordinatesCenterofcountry("-24.937", "136.188", "AU", "", null, "Natural Earth");
+		assertEquals(ResultState.EXTERNAL_PREREQUISITES_NOT_MET.getLabel(), result.getResultState().getLabel());
+		assertNull(result.getValue());
+		assertFalse(result.getComment().trim().isEmpty());
+		// the buffer falls back to 5000 m when it can't be used
+		for (String buffer : new String[] { "NaN", "Infinity", "-5", "abc" }) { 
+			result = DwCGeoRefDQ.issueCoordinatesCenterofcountry("-24.937", "136.188", "AU", "", buffer, null);
+			assertEquals(ResultState.RUN_HAS_RESULT.getLabel(), result.getResultState().getLabel());
+			assertEquals(IssueValue.POTENTIAL_ISSUE.getLabel(), result.getValue().getLabel());
+		}
+		for (String code : new String[] { "au", "AUS", "A'", " AU", "%%" }) { 
+			result = DwCGeoRefDQ.issueCoordinatesCenterofcountry("-24.937", "136.188", code, "", null, null);
+			assertEquals(ResultState.INTERNAL_PREREQUISITES_NOT_MET.getLabel(), result.getResultState().getLabel());
+			assertNull(result.getValue());
+			assertFalse(result.getComment().trim().isEmpty());
+		}
+		result = DwCGeoRefDQ.issueCoordinatesCenterofcountry("NaN", "136.188", "AU", "", null, null);
+		assertEquals(ResultState.INTERNAL_PREREQUISITES_NOT_MET.getLabel(), result.getResultState().getLabel());
+	}
+
+	/**
 	 * Test method for issueCoordinatesCenterofcountry()
 	 */
 	@Test
