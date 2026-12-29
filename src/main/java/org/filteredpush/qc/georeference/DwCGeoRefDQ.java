@@ -420,6 +420,7 @@ public class DwCGeoRefDQ{
     		)
     {
         DQResponse<AmendmentValue> result = new DQResponse<AmendmentValue>();
+        try {
 
         // Specification
         // INTERNAL_PREREQUISITES_NOT_MET if 1) either dwc:decimalLatitude 
@@ -570,6 +571,11 @@ public class DwCGeoRefDQ{
         	result.addComment("Unable to interpret provided verbatim coordinate values: verbatimCoordinates["+verbatimCoordinates+"], verbatimLatitude ["+verbatimLatitude+"], verbatimLongitude ["+verbatimLongitude+"].");
         }
         
+        } catch (RuntimeException e) {
+        	// Unreadable or inconsistent verbatim text is not an interpretable value.
+        	result.setResultState(ResultState.NOT_AMENDED);
+        	result.addComment("Unable to interpret the provided verbatim values: " + e.getClass().getSimpleName() + ".");
+        }
         return result;
     }
 
@@ -1132,6 +1138,7 @@ public class DwCGeoRefDQ{
     		@ActedUpon("dwc:maximumDepthInMeters") String maximumDepthInMeters, 
     		@ActedUpon("dwc:minimumDepthInMeters") String minimumDepthInMeters) {
         DQResponse<AmendmentValue> result = new DQResponse<AmendmentValue>();
+        try {
 
         // Specification
         // INTERNAL_PREREQUISITES_NOT_MET if dwc:minimumDepthInMeters 
@@ -1358,6 +1365,11 @@ public class DwCGeoRefDQ{
         		result.addComment("At least one of dwc:minimumDepthInMeters and dwc:maximumDepthInMeters contains a value.");
         		result.setResultState(ResultState.INTERNAL_PREREQUISITES_NOT_MET);
         	}
+        }
+        } catch (RuntimeException e) {
+        	// Unreadable or inconsistent verbatim text is not an interpretable value.
+        	result.setResultState(ResultState.NOT_AMENDED);
+        	result.addComment("Unable to interpret the provided verbatim values: " + e.getClass().getSimpleName() + ".");
         }
         return result;
     }
@@ -1795,6 +1807,7 @@ public class DwCGeoRefDQ{
     		@ActedUpon("dwc:minimumElevationInMeters") String minimumElevationInMeters
     	) {
         DQResponse<AmendmentValue> result = new DQResponse<AmendmentValue>();
+        try {
 
         // Specification
         // INTERNAL_PREREQUISITES_NOT_MET if dwc:minimumElevationInMeters 
@@ -2013,6 +2026,11 @@ public class DwCGeoRefDQ{
         	}
         }
         
+        } catch (RuntimeException e) {
+        	// Unreadable or inconsistent verbatim text is not an interpretable value.
+        	result.setResultState(ResultState.NOT_AMENDED);
+        	result.addComment("Unable to interpret the provided verbatim values: " + e.getClass().getSimpleName() + ".");
+        }
         return result;
     }
 

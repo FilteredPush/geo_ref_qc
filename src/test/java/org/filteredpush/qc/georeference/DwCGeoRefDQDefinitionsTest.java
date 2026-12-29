@@ -2092,6 +2092,24 @@ public class DwCGeoRefDQDefinitionsTest {
 	}
 
 	/**
+	 * Verbatim text that the patterns accept but cannot be read as numbers is NOT_AMENDED, not an exception.
+	 */
+	@Test
+	public void testVerbatimAmendmentsUnreadableTextIsNotAmended() {
+		DQResponse<AmendmentValue> result = DwCGeoRefDQ.amendmentCoordinatesFromVerbatim(null, null, null, "999N, 20", null, null, null, null);
+		assertEquals(ResultState.NOT_AMENDED.getLabel(), result.getResultState().getLabel());
+		assertFalse(GEOUtil.isEmpty(result.getComment()));
+		result = DwCGeoRefDQ.amendmentCoordinatesFromVerbatim(null, null, null, "23° 42' 43.2'' S, 139° 55' 12'' E", null, null, null, null);
+		assertEquals(ResultState.NOT_AMENDED.getLabel(), result.getResultState().getLabel());
+		result = DwCGeoRefDQ.amendmentMindepthMaxdepthFromVerbatim("1-2fmsx", null, null);
+		assertEquals(ResultState.NOT_AMENDED.getLabel(), result.getResultState().getLabel());
+		assertFalse(GEOUtil.isEmpty(result.getComment()));
+		result = DwCGeoRefDQ.amendmentMinelevationMaxelevationFromVerbatim("1--2m", null, null);
+		assertEquals(ResultState.NOT_AMENDED.getLabel(), result.getResultState().getLabel());
+		assertFalse(GEOUtil.isEmpty(result.getComment()));
+	}
+
+	/**
 	 * Timor-Leste, TL, is a country code.
 	 */
 	@Test
