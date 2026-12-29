@@ -4,6 +4,7 @@ package org.filteredpush.qc.georeference;
 
 import java.io.IOException;
 import java.text.NumberFormat;
+import java.util.Locale;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -1187,7 +1188,8 @@ public class DwCGeoRefDQ{
         		}
         		
         		// use prevent doubles with very small differences from showing up in results
-        		NumberFormat numberFormat8Max = NumberFormat.getNumberInstance();
+        		NumberFormat numberFormat8Max = NumberFormat.getNumberInstance(Locale.ROOT);
+        		numberFormat8Max.setGroupingUsed(false);
         		numberFormat8Max.setMaximumFractionDigits(8);
         		numberFormat8Max.setMinimumFractionDigits(0);
        
@@ -1197,7 +1199,7 @@ public class DwCGeoRefDQ{
         			// handle the failure case above.
         			result.addComment("Unable to Interpret provided dwc:verbatimDepth into a depth range ["+ verbatimDepth +"].");
         			result.setResultState(ResultState.NOT_AMENDED);
-        		} else if (simplified.matches("^[0-9]+([.]{0,1}[0-9]*){0,1} *(m|m[.]|[mM](eter(s){0,1}))$")) { 
+        		} else if (simplified.matches("^[0-9]+([.][0-9]*){0,1} *(m|m[.]|[mM](eter(s){0,1}))$")) { 
         			String cleaned = simplified.replaceAll("[ Mmetrs]+", "").trim();
         			cleaned = cleaned.replaceAll("[.]$","");
         			result.addComment("Interpreted equal minimum and maximum depths in meters from dwc:verbatimDepth ["+ verbatimDepth +"] interpreted as a depth range in meters ");
@@ -1206,7 +1208,7 @@ public class DwCGeoRefDQ{
         			values.put("dwc:maximumDepthInMeters", cleaned);
         			result.setValue(new AmendmentValue(values));
         			result.setResultState(ResultState.FILLED_IN);
-        		} else if (simplified.matches("^to [0-9]+([.]{0,1}[0-9]*){0,1} *(m|m[.]|[mM](eter(s){0,1}))$")) { 
+        		} else if (simplified.matches("^to [0-9]+([.][0-9]*){0,1} *(m|m[.]|[mM](eter(s){0,1}))$")) { 
         			// pattern "to 1 m" change to "0-1m"
         			String cleaned = simplified.replaceAll("^to ","");
         			cleaned = cleaned.replaceAll("[ Mmetrs]+", "").trim();
@@ -1217,7 +1219,7 @@ public class DwCGeoRefDQ{
         			values.put("dwc:maximumDepthInMeters", cleaned);
         			result.setValue(new AmendmentValue(values));
         			result.setResultState(ResultState.FILLED_IN);        			
-        		} else if (simplified.matches("^[0-9]+([.]{0,1}[0-9]*){0,1}(m|m[.]|[mM](eter(s){0,1})){0,1}[ to,-]{0,4}[0-9]+([.]{0,1}[0-9]*){0,1} *(m|m[.]|[mM](eter(s){0,1}))$")) { 
+        		} else if (simplified.matches("^[0-9]+([.][0-9]*){0,1}(m|m[.]|[mM](eter(s){0,1})){0,1}[ to,-]{0,4}[0-9]+([.][0-9]*){0,1} *(m|m[.]|[mM](eter(s){0,1}))$")) { 
         			//1-2m  1.1 to 2.2 m
         			String cleaned = simplified.replaceAll(" ", "");
         			cleaned = cleaned.replace("to","-");
@@ -1226,10 +1228,10 @@ public class DwCGeoRefDQ{
         			cleaned = cleaned.replaceAll("[.]$","");
         			String[] bits = cleaned.split("-");
         			result.addComment("Interpreted minimum and maximum depths in meters from dwc:verbatimDepth ["+ verbatimDepth +"] interpreted as a depth range in meters ");
-        			float min = Float.parseFloat(bits[0]);
-        			float max = min;
+        			double min = Double.parseDouble(bits[0]);
+        			double max = min;
         			if (bits.length>1) { 
-        				max = Float.parseFloat(bits[1]);
+        				max = Double.parseDouble(bits[1]);
         			}
         			Map<String, String> values = new HashMap<>();
         			if (bits.length==1) { 
@@ -1244,18 +1246,18 @@ public class DwCGeoRefDQ{
         			}
         			result.setValue(new AmendmentValue(values));
         			result.setResultState(ResultState.FILLED_IN);
-        		} else if (simplified.matches("^[0-9]+([.]{0,1}[0-9]*){0,1} *cm$")) { 
+        		} else if (simplified.matches("^[0-9]+([.][0-9]*){0,1} *cm$")) { 
         			// Centimeters
         			String cleaned = simplified.replaceAll("[ cm]+", "").trim();
         			cleaned = cleaned.replaceAll("[.]$","");
         			result.addComment("Interpreted equal minimum and maximum depths in meters from dwc:verbatimDepth ["+ verbatimDepth +"] interpreted as a depth range in cm");
         			Map<String, String> values = new HashMap<>();
-        			float min = Float.parseFloat(cleaned);
-        			values.put("dwc:minimumDepthInMeters", Double.toString(min / 100d));        		
-        			values.put("dwc:maximumDepthInMeters", Double.toString(min / 100d));
+        			double min = Double.parseDouble(cleaned);
+        			values.put("dwc:minimumDepthInMeters", Double.toString(new java.math.BigDecimal(cleaned).movePointLeft(2).doubleValue()));        		
+        			values.put("dwc:maximumDepthInMeters", Double.toString(new java.math.BigDecimal(cleaned).movePointLeft(2).doubleValue()));
         			result.setValue(new AmendmentValue(values));
         			result.setResultState(ResultState.FILLED_IN);
-        		} else if (simplified.matches("^[0-9]+([.]{0,1}[0-9]*){0,1} *([fF]tm|[fF]ms|[fF]ms.|[fF]ath(om){0,1}s{0,1}){1}$")) { 
+        		} else if (simplified.matches("^[0-9]+([.][0-9]*){0,1} *([fF]tm|[fF]ms|[fF]ms.|[fF]ath(om){0,1}s{0,1}){1}$")) { 
         			// Fathoms
         			String cleaned = simplified.replaceAll("[ fFathoms]+", "").trim();
         			cleaned = cleaned.replaceAll("[.]$","");
@@ -1272,7 +1274,7 @@ public class DwCGeoRefDQ{
         			values.put("dwc:maximumDepthInMeters", Double.toString(min));
         			result.setValue(new AmendmentValue(values));
         			result.setResultState(ResultState.FILLED_IN);
-        		} else if (simplified.matches("^[0-9]+([.]{0,1}[0-9]*){0,1}[ to,-]{0,4}[0-9]+([.]{0,1}[0-9]*){0,1} *([fF]tm|[fF]ms|[fF]ms.|[fF]ath(om){0,1}s{0,1}){1}$")) { 
+        		} else if (simplified.matches("^[0-9]+([.][0-9]*){0,1}[ to,-]{0,4}[0-9]+([.][0-9]*){0,1} *([fF]tm|[fF]ms|[fF]ms.|[fF]ath(om){0,1}s{0,1}){1}$")) { 
         			//1-2m  1.1 to 2.2 m
         			String cleaned = simplified.replaceAll(" ", "");
         			cleaned = cleaned.replace("to","-");
@@ -1304,7 +1306,7 @@ public class DwCGeoRefDQ{
         			}
         			result.setValue(new AmendmentValue(values));
         			result.setResultState(ResultState.FILLED_IN);        			
-        		} else if (simplified.matches("^[0-9]+([.]{0,1}[0-9]*){0,1} *([fF]eet|[Ff]oot|[fF]t[.]{0,1}){1}$")) { 
+        		} else if (simplified.matches("^[0-9]+([.][0-9]*){0,1} *([fF]eet|[Ff]oot|[fF]t[.]{0,1}){1}$")) { 
         			String cleaned = simplified.replaceAll("[ fFote]+", "").trim();
         			cleaned = cleaned.replaceAll("[.]$","");
         			result.addComment("Interpreted equal minimum and maximum depths in meters from dwc:verbatimDepth ["+ verbatimDepth +"] interpreted as a depth in feet ");
@@ -1316,7 +1318,7 @@ public class DwCGeoRefDQ{
         			values.put("dwc:maximumDepthInMeters", Double.toString(min));
         			result.setValue(new AmendmentValue(values));
         			result.setResultState(ResultState.FILLED_IN);
-        		} else if (simplified.matches("^[0-9]+([.]{0,1}[0-9]*){0,1}[ to,-]{0,4}[0-9]+([.]{0,1}[0-9]*){0,1} *([fF]eet|[Ff]oot|[fF]t[.]{0,1}){1}$")) { 
+        		} else if (simplified.matches("^[0-9]+([.][0-9]*){0,1}[ to,-]{0,4}[0-9]+([.][0-9]*){0,1} *([fF]eet|[Ff]oot|[fF]t[.]{0,1}){1}$")) { 
         			//1.1 to 2.2 ft.
         			String cleaned = simplified.replaceAll(" ", "");
         			cleaned = cleaned.replace("to","-");
@@ -1812,7 +1814,8 @@ public class DwCGeoRefDQ{
         	if (GEOUtil.isEmpty(maximumElevationInMeters) && GEOUtil.isEmpty(minimumElevationInMeters)) { 
         		
         		// use prevent doubles with very small differences from showing up in results
-        		NumberFormat numberFormat8Max = NumberFormat.getNumberInstance();
+        		NumberFormat numberFormat8Max = NumberFormat.getNumberInstance(Locale.ROOT);
+        		numberFormat8Max.setGroupingUsed(false);
         		numberFormat8Max.setMaximumFractionDigits(8);
         		numberFormat8Max.setMinimumFractionDigits(0);
         		
@@ -1831,7 +1834,7 @@ public class DwCGeoRefDQ{
         		logger.debug(simplified);
         		
         		// M is ambiguous, probably not meters, likely miles, but not interpreted.
-        		if (simplified.matches("^[0-9]+([.]{0,1}[0-9]*){0,1} *(m|m[.]|[mM](eter(s){0,1}))$")) {
+        		if (simplified.matches("^[0-9]+([.][0-9]*){0,1} *(m|m[.]|[mM](eter(s){0,1}))$")) {
         			// Meters, single value e.g. 51 m
         			String cleaned = simplified.replaceAll("[ Mmetrs]+", "").trim();
         			cleaned = cleaned.replaceAll("[.]$","");
@@ -1841,7 +1844,7 @@ public class DwCGeoRefDQ{
         			values.put("dwc:maximumElevationInMeters", cleaned);
         			result.setValue(new AmendmentValue(values));
         			result.setResultState(ResultState.FILLED_IN);
-        		} else if (simplified.matches("^[0-9]+([.]{0,1}[0-9]*){0,1}[ to-]{0,4}[0-9]+([.]{0,1}[0-9]*){0,1} *(m|m[.]|[mM](eter(s){0,1}))$")) { 
+        		} else if (simplified.matches("^[0-9]+([.][0-9]*){0,1}[ to-]{0,4}[0-9]+([.][0-9]*){0,1} *(m|m[.]|[mM](eter(s){0,1}))$")) { 
         			//Meters, range, e.g. 1-2m  1.1 to 2.2 m
         			String cleaned = simplified.replaceAll(" ", "");
         			cleaned = cleaned.replace("to","-");
@@ -1849,10 +1852,10 @@ public class DwCGeoRefDQ{
         			cleaned = cleaned.replaceAll("[.]$","");
         			String[] bits = cleaned.split("-");
         			result.addComment("Interpreted minimum and maximum elevations in meters from dwc:verbatimElevation ["+ verbatimElevation +"] interpreted as a elevation range in meters ");
-        			float min = Float.parseFloat(bits[0]);
-        			float max = min;
+        			double min = Double.parseDouble(bits[0]);
+        			double max = min;
         			if (bits.length>1) { 
-        				max = Float.parseFloat(bits[1]);
+        				max = Double.parseDouble(bits[1]);
         			}
         			Map<String, String> values = new HashMap<>();
         			if (bits.length==1) { 
@@ -1867,7 +1870,7 @@ public class DwCGeoRefDQ{
         			}
         			result.setValue(new AmendmentValue(values));
         			result.setResultState(ResultState.FILLED_IN);
-        		} else if (simplified.matches("^[0-9]+([.]{0,1}[0-9]*){0,1} *([fF]eet|[Ff]oot|[fF]t[.]{0,1}){1}$")) { 
+        		} else if (simplified.matches("^[0-9]+([.][0-9]*){0,1} *([fF]eet|[Ff]oot|[fF]t[.]{0,1}){1}$")) { 
         			// Feet, single value, e.g. 15 ft
         			String cleaned = simplified.replaceAll("[ fFote]+", "").trim();
         			cleaned = cleaned.replaceAll("[.]$","");
@@ -1880,7 +1883,7 @@ public class DwCGeoRefDQ{
         			values.put("dwc:maximumElevationInMeters", Double.toString(min));
         			result.setValue(new AmendmentValue(values));
         			result.setResultState(ResultState.FILLED_IN);
-        		} else if (simplified.matches("^[0-9]+([.]{0,1}[0-9]*){0,1}[ to-]{0,4}[0-9]+([.]{0,1}[0-9]*){0,1} *([fF]eet|[Ff]oot|[fF]t[.]{0,1}){1}$")) { 
+        		} else if (simplified.matches("^[0-9]+([.][0-9]*){0,1}[ to-]{0,4}[0-9]+([.][0-9]*){0,1} *([fF]eet|[Ff]oot|[fF]t[.]{0,1}){1}$")) { 
         			//Feet, ranges, e.g. 1.1 to 2.2 ft.
         			String cleaned = simplified.replaceAll(" ", "");
         			cleaned = cleaned.replace("to","-");
@@ -1911,7 +1914,7 @@ public class DwCGeoRefDQ{
         			}
         			result.setValue(new AmendmentValue(values));
         			result.setResultState(ResultState.FILLED_IN);
-        		} else if (simplified.matches("^[0-9]+([.]{0,1}[0-9]*){0,1} *([yY]ards|[Yy]ard|[yY]d[.]{0,1}|[yY]ds[.]{0,1}){1}$")) {
+        		} else if (simplified.matches("^[0-9]+([.][0-9]*){0,1} *([yY]ards|[Yy]ard|[yY]d[.]{0,1}|[yY]ds[.]{0,1}){1}$")) {
         			// Yards, single value, e.g. 15 yd
         			String cleaned = simplified.replaceAll("[ Yyards]+", "").trim();
         			cleaned = cleaned.replaceAll("[.]$","");
@@ -1924,7 +1927,7 @@ public class DwCGeoRefDQ{
         			values.put("dwc:maximumElevationInMeters", Double.toString(min));
         			result.setValue(new AmendmentValue(values));
         			result.setResultState(ResultState.FILLED_IN);
-        		} else if (simplified.matches("^[0-9]+([.]{0,1}[0-9]*){0,1}[ to-]{0,4}[0-9]+([.]{0,1}[0-9]*){0,1} *([yY]ards|[Yy]ard|[yY]d[.]{0,1}|[yY]ds[.]{0,1}){1}$")) { 
+        		} else if (simplified.matches("^[0-9]+([.][0-9]*){0,1}[ to-]{0,4}[0-9]+([.][0-9]*){0,1} *([yY]ards|[Yy]ard|[yY]d[.]{0,1}|[yY]ds[.]{0,1}){1}$")) { 
         			//Yards, range e.g. 1000-1500 yd
         			String cleaned = simplified.replaceAll(" ", "");
         			cleaned = cleaned.replace("to","-");
@@ -1955,7 +1958,7 @@ public class DwCGeoRefDQ{
         			}
         			result.setValue(new AmendmentValue(values));
         			result.setResultState(ResultState.FILLED_IN); 
-        		} else if (simplified.matches("^[0-9]+([.]{0,1}[0-9]*){0,1} *([mM]iles|[Mm]ile|[Mm]i[.]{0,1}){1}$")) {
+        		} else if (simplified.matches("^[0-9]+([.][0-9]*){0,1} *([mM]iles|[Mm]ile|[Mm]i[.]{0,1}){1}$")) {
         			// Miles, single value, e.g. 15 miles
         			String cleaned = simplified.replaceAll("[ mMiles]+", "").trim();
         			cleaned = cleaned.replaceAll("[.]$","");
@@ -1968,7 +1971,7 @@ public class DwCGeoRefDQ{
         			values.put("dwc:maximumElevationInMeters", Double.toString(min));
         			result.setValue(new AmendmentValue(values));
         			result.setResultState(ResultState.FILLED_IN);
-        		} else if (simplified.matches("^[0-9]+([.]{0,1}[0-9]*){0,1}[ to-]{0,4}[0-9]+([.]{0,1}[0-9]*){0,1} *([mM]iles|[Mm]ile|[Mm]i[.]{0,1}){1}$")) { 
+        		} else if (simplified.matches("^[0-9]+([.][0-9]*){0,1}[ to-]{0,4}[0-9]+([.][0-9]*){0,1} *([mM]iles|[Mm]ile|[Mm]i[.]{0,1}){1}$")) { 
         			//Miles, range e.g. 1000-1500 mi
         			String cleaned = simplified.replaceAll(" ", "");
         			cleaned = cleaned.replace("to","-");
@@ -3749,15 +3752,15 @@ public class DwCGeoRefDQ{
 			sourceAuthority = "GBIF Catalogue of Country Centroides";
 		}
 		if (GEOUtil.isEmpty(spatialBufferInMeters)) {
-			spatialBufferInMeters = "3000";
+			spatialBufferInMeters = "5000";
 		}
 
-    	Double buffer_km = 3d;
+    	Double buffer_km = 5d;
     	try { 
     		buffer_km = Double.parseDouble(spatialBufferInMeters);
     		buffer_km = buffer_km / 1000d;
     	} catch (Exception e) {
-    		buffer_km = 3d;
+    		buffer_km = 5d;
     	}
 		
         try { 

@@ -2064,6 +2064,60 @@ public class DwCGeoRefDQDefinitionsTest {
 	}
 	
 	/**
+	 * Verbatim depth and elevation: centimetres are not rounded through a float, ranges
+	 * converted from feet are not grouped by locale, and long digit strings do not backtrack.
+	 */
+	@Test(timeout=20000)
+	public void testVerbatimDepthElevationNumbers() {
+		DQResponse<AmendmentValue> result = DwCGeoRefDQ.amendmentMindepthMaxdepthFromVerbatim("1.1 cm", "", "");
+		assertEquals(ResultState.FILLED_IN.getLabel(), result.getResultState().getLabel());
+		assertEquals("0.011", result.getValue().getObject().get("dwc:minimumDepthInMeters"));
+		assertEquals("0.011", result.getValue().getObject().get("dwc:maximumDepthInMeters"));
+
+		result = DwCGeoRefDQ.amendmentMindepthMaxdepthFromVerbatim("5000-6000 ft", "", "");
+		assertEquals("1524", result.getValue().getObject().get("dwc:minimumDepthInMeters"));
+		assertEquals("1828.8", result.getValue().getObject().get("dwc:maximumDepthInMeters"));
+		result = DwCGeoRefDQ.amendmentMinelevationMaxelevationFromVerbatim("5000-6000 ft", "", "");
+		assertEquals("1524", result.getValue().getObject().get("dwc:minimumElevationInMeters"));
+		assertEquals("1828.8", result.getValue().getObject().get("dwc:maximumElevationInMeters"));
+
+		StringBuilder digits = new StringBuilder();
+		for (int i = 0; i < 500; i++) { digits.append(i % 10); }
+		result = DwCGeoRefDQ.amendmentMinelevationMaxelevationFromVerbatim(digits + " xyz", "", "");
+		assertEquals(ResultState.NOT_AMENDED.getLabel(), result.getResultState().getLabel());
+		result = DwCGeoRefDQ.amendmentMindepthMaxdepthFromVerbatim(digits + " xyz", "", "");
+		assertEquals(ResultState.NOT_AMENDED.getLabel(), result.getResultState().getLabel());
+		result = DwCGeoRefDQ.amendmentMinelevationMaxelevationFromVerbatim("1-" + digits + " xyz", "", "");
+		assertEquals(ResultState.NOT_AMENDED.getLabel(), result.getResultState().getLabel());
+	}
+
+	/**
+	 * Timor-Leste, TL, is a country code.
+	 */
+	@Test
+	public void testValidationCountrycodeStandardTimorLeste() {
+		DQResponse<ComplianceValue> result = DwCGeoRefDQ.validationCountrycodeStandard("TL");
+		assertEquals(ResultState.RUN_HAS_RESULT.getLabel(), result.getResultState().getLabel());
+		assertEquals(ComplianceValue.COMPLIANT.getLabel(), result.getValue().getLabel());
+		result = DwCGeoRefDQ.validationCountrycodeStandard("TLa");
+		assertEquals(ComplianceValue.NOT_COMPLIANT.getLabel(), result.getValue().getLabel());
+	}
+
+	/**
+	 * The default bdqval:spatialBufferInMeters of the centre of country Test is 5000, not 3000.
+	 */
+	@Test
+	public void testissueCoordinatesCenterofcountryDefaultBuffer() {
+		// about 4 km north of the point that is a centroid of Australia
+		DQResponse<IssueValue> result = DwCGeoRefDQ.issueCoordinatesCenterofcountry("-24.937", "136.188", "AU", "", null, null);
+		assertEquals(ResultState.RUN_HAS_RESULT.getLabel(), result.getResultState().getLabel());
+		assertEquals(IssueValue.POTENTIAL_ISSUE.getLabel(), result.getValue().getLabel());
+		// with an explicit 3000 m buffer the same point is outside
+		result = DwCGeoRefDQ.issueCoordinatesCenterofcountry("-24.937", "136.188", "AU", "", "3000", null);
+		assertEquals(IssueValue.NOT_ISSUE.getLabel(), result.getValue().getLabel());
+	}
+
+	/**
 	 * Test method for issueCoordinatesCenterofcountry()
 	 */
 	@Test

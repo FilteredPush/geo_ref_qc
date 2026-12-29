@@ -108,6 +108,15 @@ public class GeoTesterTest {
 	
 	
 	@Test
+	public void testparseVerbatimLatLongToDecimalDegreeLeadingMinus() {
+		double DELTA = 1e-10;
+		// A leading minus must not leak into the minutes.
+		assertEquals(-(10d + 20d / 60d), GEOUtil.parseVerbatimLatLongToDecimalDegree("-10 20"), DELTA);
+		assertEquals(-(10d + 20.5d / 60d), GEOUtil.parseVerbatimLatLongToDecimalDegree("-10°20.5'"), DELTA);
+		assertEquals(-(10d + 20d / 60d), GEOUtil.parseVerbatimLatLongToDecimalDegree("10 20 S"), DELTA);
+	}
+
+	@Test
 	public void testparseVerbatimLatLongToDecimalDegree() {
 		double DELTA = 1e-10;
 		
