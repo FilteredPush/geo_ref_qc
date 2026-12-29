@@ -291,10 +291,13 @@ public class DwCGeoRefDQ{
         	}
         } else if (GEOUtil.isEmpty(minimumDepthInMeters)) { 
         	result.setResultState(ResultState.INTERNAL_PREREQUISITES_NOT_MET);
-        	result.addComment("the provided value for dwc:maximumDepthInMeters is empty");
+        	result.addComment("the provided value for dwc:minimumDepthInMeters is empty");
     	} else if (!GEOUtil.isNumericCharacters(minimumDepthInMeters)) { 
     		result.setResultState(ResultState.INTERNAL_PREREQUISITES_NOT_MET);
     		result.addComment("provided value for dwc:minimumDepthInMeters contains non-numeric characters.");
+    	} else if (!GEOUtil.isNumericCharacters(maximumDepthInMeters)) { 
+    		result.setResultState(ResultState.INTERNAL_PREREQUISITES_NOT_MET);
+    		result.addComment("provided value for dwc:maximumDepthInMeters contains non-numeric characters.");
         } else { 
         	try { 
         		Double maxDepthVal = Double.parseDouble(maximumDepthInMeters);
@@ -2534,10 +2537,13 @@ public class DwCGeoRefDQ{
         	}
         } else if (GEOUtil.isEmpty(minimumElevationInMeters)) { 
         	result.setResultState(ResultState.INTERNAL_PREREQUISITES_NOT_MET);
-        	result.addComment("the provided value for dwc:maximumElevationInMeters is empty");
+        	result.addComment("the provided value for dwc:minimumElevationInMeters is empty");
     	} else if (!GEOUtil.isNumericCharacters(minimumElevationInMeters)) { 
     		result.setResultState(ResultState.INTERNAL_PREREQUISITES_NOT_MET);
     		result.addComment("provided value for dwc:minimumElevationInMeters contains non-numeric characters.");
+    	} else if (!GEOUtil.isNumericCharacters(maximumElevationInMeters)) { 
+    		result.setResultState(ResultState.INTERNAL_PREREQUISITES_NOT_MET);
+    		result.addComment("provided value for dwc:maximumElevationInMeters contains non-numeric characters.");
         } else { 
         	try { 
         		Double maxDepthVal = Double.parseDouble(maximumElevationInMeters);

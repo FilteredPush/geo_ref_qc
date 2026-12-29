@@ -569,6 +569,25 @@ public class DwCGeoRefDQDefinitionsTest {
 	}
 
 	/**
+	 * The maximum value is filtered for non-numeric input in the same way as the minimum.
+	 */
+	@Test
+	public void testMinLessThanMaxNonNumericMaximum() {
+		for (String max : new String[] { "1e2", "+5", "NaN", "Infinity" }) {
+			DQResponse<ComplianceValue> result = DwCGeoRefDQ.validationMinelevationLessthanMaxelevation("1", max);
+			assertEquals(max, ResultState.INTERNAL_PREREQUISITES_NOT_MET, result.getResultState());
+			assertNull(result.getValue());
+			result = DwCGeoRefDQ.validationMindepthLessthanMaxdepth("1", max);
+			assertEquals(max, ResultState.INTERNAL_PREREQUISITES_NOT_MET, result.getResultState());
+			assertNull(result.getValue());
+		}
+		DQResponse<ComplianceValue> result = DwCGeoRefDQ.validationMindepthLessthanMaxdepth("", "5");
+		assertTrue(result.getComment().contains("dwc:minimumDepthInMeters is empty"));
+		result = DwCGeoRefDQ.validationMinelevationLessthanMaxelevation("", "5");
+		assertTrue(result.getComment().contains("dwc:minimumElevationInMeters is empty"));
+	}
+
+	/**
 	 * Test method for {@link org.filteredpush.qc.georeference.DwCGeoRefDQ#validationMinelevationLessthanMaxelevation(java.lang.String, java.lang.String)}.
 	 */
 	@Test
