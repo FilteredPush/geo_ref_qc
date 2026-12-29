@@ -2127,6 +2127,20 @@ public class DwCGeoRefDQDefinitionsTest {
 	}
 
 	/**
+	 * A bare 4326 is amended to EPSG:4326.
+	 */
+	@Test
+	public void testAmendmentGeodeticdatumStandardizedBare4326() {
+		for (String datum : new String[] {"4326", " 4326 "}) { 
+			DQResponse<AmendmentValue> result = DwCGeoRefDQ.amendmentGeodeticdatumStandardized(datum);
+			assertEquals(ResultState.AMENDED.getLabel(), result.getResultState().getLabel());
+			assertEquals("EPSG:4326", result.getValue().getObject().get("dwc:geodeticDatum"));
+		}
+		DQResponse<AmendmentValue> result = DwCGeoRefDQ.amendmentGeodeticdatumStandardized("^4326$");
+		assertEquals(ResultState.NOT_AMENDED.getLabel(), result.getResultState().getLabel());
+	}
+
+	/**
 	 * Timor-Leste, TL, is a country code.
 	 */
 	@Test

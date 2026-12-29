@@ -1614,7 +1614,7 @@ public class DwCGeoRefDQ{
         	result.setResultState(ResultState.INTERNAL_PREREQUISITES_NOT_MET);
         	result.addComment("Provided dwc:geodeticDatum is empty.");
         } else { 
-        	if (geodeticDatum.trim().equals("^4326$")) {
+        	if (geodeticDatum.trim().equals("4326")) {
         		// assume EPSG code is intended
         		result.setResultState(ResultState.AMENDED);
         		String amended = "EPSG:4326";
