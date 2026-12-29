@@ -220,6 +220,20 @@ public class GeoUtiltsTest {
 	}
 	
 	@Test
+	public void testFilterValuesAreEscaped() { 
+		assertEquals("Cote d''Ivoire", GEOUtil.escapeForILike("Cote d'Ivoire"));
+		assertEquals("50\\%\\_x\\\\", GEOUtil.escapeForILike("50%_x\\"));
+		// apostrophe in a name no longer ends the literal, wildcards and a trailing backslash match nothing
+		assertTrue(GEOUtil.isCountryKnown("C\u00f4te d'Ivoire"));
+		assertFalse(GEOUtil.isCountryKnown("Un%"));
+		assertFalse(GEOUtil.isCountryKnown("United Stat_s"));
+		assertFalse(GEOUtil.isCountryKnown("United States\\"));
+		assertFalse(GEOUtil.isCountryKnown("x' OR NAME ILIKE '%"));
+		assertFalse(GEOUtil.isPointInCountry("United States\\", 40d, -100d));
+		assertTrue(GEOUtil.isPointInCountry("United States", 40d, -100d));
+	}
+	
+	@Test
 	public void testInCountry() { 
         assertTrue(GEOUtil.isCountryKnown("United States"));
         assertTrue(GEOUtil.isCountryKnown("UNITED STATES"));

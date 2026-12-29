@@ -455,7 +455,7 @@ public class GEOUtil {
         URL countryShapeFile = GEOUtil.class.getResource("/org.filteredpush.kuration.services/ne_10m_admin_0_countries.shp");
 		try {
 			SimpleFeatureSource featureSource = SharedShapefiles.getFeatureSource(countryShapeFile);
-		    Filter filter = ECQL.toFilter("NAME ILIKE '"+ country +"' AND CONTAINS(the_geom, POINT(" + Double.toString(longitude) + " " + Double.toString(latitude) + "))");
+		    Filter filter = ECQL.toFilter("NAME ILIKE '"+ escapeForILike(country) +"' AND CONTAINS(the_geom, POINT(" + Double.toString(longitude) + " " + Double.toString(latitude) + "))");
 		    SimpleFeatureCollection collection=featureSource.getFeatures(filter);
 		    result = !collection.isEmpty();
 		} catch (IOException e) {
@@ -558,7 +558,7 @@ public class GEOUtil {
 		try {
 			SimpleFeatureSource featureSource = SharedShapefiles.getFeatureSource(countryShapeFile);
             double distanceD = distanceKm / 111d; // GeoTools ignores units, uses units of underlying projection (degrees in this case), fudge by dividing km by number of km in one degree of latitude (this will describe a wide ellipse far north or south).
-		    Filter filter = ECQL.toFilter("NAME ILIKE '"+ country +"' AND DWITHIN(the_geom, POINT(" + Double.toString(longitude) + " " + Double.toString(latitude) + "), "+ distanceD +", kilometers)");
+		    Filter filter = ECQL.toFilter("NAME ILIKE '"+ escapeForILike(country) +"' AND DWITHIN(the_geom, POINT(" + Double.toString(longitude) + " " + Double.toString(latitude) + "), "+ distanceD +", kilometers)");
 		    SimpleFeatureCollection collection=featureSource.getFeatures(filter);
 		    result = !collection.isEmpty();
 		} catch (IOException e) {
@@ -585,7 +585,7 @@ public class GEOUtil {
 		try {
 			SimpleFeatureSource featureSource = SharedShapefiles.getFeatureSource(combinedShapeFile);
 			double distanceD = distanceKm / 111d; // GeoTools ignores units, uses units of underlying projection (degrees in this case), fudge by dividing km by number of km in one degree of latitude (this will describe a wide ellipse far north or south).
-			Filter filter = ECQL.toFilter("ISO_SOV1 ILIKE '"+ countryCode +"' AND DWITHIN(the_geom, POINT(" + Double.toString(longitude) + " " + Double.toString(latitude) + "), "+ distanceD +", kilometers)");
+			Filter filter = ECQL.toFilter("ISO_SOV1 ILIKE '"+ escapeForILike(countryCode) +"' AND DWITHIN(the_geom, POINT(" + Double.toString(longitude) + " " + Double.toString(latitude) + "), "+ distanceD +", kilometers)");
 			SimpleFeatureCollection collection=featureSource.getFeatures(filter);
 			result = !collection.isEmpty();
 		} catch (IOException e) {
@@ -611,7 +611,7 @@ public class GEOUtil {
 		try {
 			SimpleFeatureSource featureSource = SharedShapefiles.getFeatureSource(countryShapeFile);
             if (country.toLowerCase().equals("united states")) { country = "United States of America"; } 
-		    Filter filter = ECQL.toFilter("name ILIKE '"+ primaryDivision.replace("'", "''") +"' AND admin ILIKE '"+ country +"' AND CONTAINS(the_geom, POINT(" + Double.toString(longitude) + " " + Double.toString(latitude) + "))");
+		    Filter filter = ECQL.toFilter("name ILIKE '"+ escapeForILike(primaryDivision) +"' AND admin ILIKE '"+ escapeForILike(country) +"' AND CONTAINS(the_geom, POINT(" + Double.toString(longitude) + " " + Double.toString(latitude) + "))");
 		    SimpleFeatureCollection collection=featureSource.getFeatures(filter);
 		    result = !collection.isEmpty();
 		} catch (IOException e) {
@@ -640,7 +640,7 @@ public class GEOUtil {
 			SimpleFeatureSource featureSource = SharedShapefiles.getFeatureSource(countryShapeFile);
 			if (country.toLowerCase().equals("united states")) { country = "United States of America"; }
 			double distanceD = distanceKm / 111d; // GeoTools ignores units, uses units of underlying projection (degrees in this case), fudge by dividing km by number of km in one degree of latitude (this will describe a wide ellipse far north or south).
-			Filter filter = ECQL.toFilter("name ILIKE '"+ primaryDivision.replace("'", "''") +"' AND admin ILIKE '"+ country +"' AND DWITHIN(the_geom, POINT(" + Double.toString(longitude) + " " + Double.toString(latitude) + "), "+ distanceD +", kilometers)");
+			Filter filter = ECQL.toFilter("name ILIKE '"+ escapeForILike(primaryDivision) +"' AND admin ILIKE '"+ escapeForILike(country) +"' AND DWITHIN(the_geom, POINT(" + Double.toString(longitude) + " " + Double.toString(latitude) + "), "+ distanceD +", kilometers)");
 			SimpleFeatureCollection collection=featureSource.getFeatures(filter);
 			result = !collection.isEmpty();
 		} catch (IOException e) {
@@ -670,7 +670,7 @@ public class GEOUtil {
 			SimpleFeatureSource featureSource = SharedShapefiles.getFeatureSource(countryShapeFile);
 			double distanceD = distanceKm / 111d; // GeoTools ignores units, uses units of underlying projection (degrees in this case), fudge by dividing km by number of km in one degree of latitude (this will describe a wide ellipse far north or south).
 			
-            String sanitized =  primaryDivision.replace("'", "''");
+            String sanitized =  escapeForILike(primaryDivision);
             StringBuffer filterString = new StringBuffer();
             filterString.append("(");
             filterString.append("name ILIKE '"+ sanitized +"' ");
@@ -696,6 +696,21 @@ public class GEOUtil {
 	}
 
 	/**
+	 * Escape a value for use as a literal inside a quoted ILIKE pattern of an ECQL filter: the escape
+	 * character and the wildcards % and _ are prefixed with the escape character, and an apostrophe,
+	 * which would end the quoted literal, is doubled.
+	 *
+	 * @param value to escape, null is treated as an empty string
+	 * @return the escaped value
+	 */
+	public static String escapeForILike(String value) { 
+		if (value==null) { 
+			return "";
+		}
+		return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_").replace("'", "''");
+	}
+
+	/**
 	 * <p>isCountryKnown.</p>
 	 *
 	 * @param country a {@link java.lang.String} object.
@@ -706,7 +721,7 @@ public class GEOUtil {
         URL countryShapeFile = GEOUtil.class.getResource("/org.filteredpush.kuration.services/ne_10m_admin_0_countries.shp");
 		try {
 			SimpleFeatureSource featureSource = SharedShapefiles.getFeatureSource(countryShapeFile);
-		    Filter filter = ECQL.toFilter("NAME ILIKE '"+ country +"'");
+		    Filter filter = ECQL.toFilter("NAME ILIKE '"+ escapeForILike(country) +"'");
 		    SimpleFeatureCollection collection=featureSource.getFeatures(filter);
 		    result = !collection.isEmpty();
 		} catch (IOException e) {
@@ -733,7 +748,7 @@ public class GEOUtil {
 			SimpleFeatureSource featureSource = SharedShapefiles.getFeatureSource(countryShapeFile);
             if (country.toLowerCase().equals("united states")) { country = "United States of America"; } 
             
-            String sanitizedPrimary =  primaryDivision.replace("'", "''");
+            String sanitizedPrimary =  escapeForILike(primaryDivision);
             StringBuffer filterString = new StringBuffer();
             filterString.append("( ");
 		    filterString.append("name ILIKE '"+ sanitizedPrimary +"' "); 
@@ -742,8 +757,8 @@ public class GEOUtil {
             filterString.append("OR woe_label ILIKE '"+ sanitizedPrimary +"%' ");
             filterString.append("OR woe_name ILIKE '"+ sanitizedPrimary +"'");
             filterString.append(") AND (");
-		    filterString.append("admin ILIKE '"+ country +"'");
-            filterString.append("OR woe_label ILIKE '%"+ country +"' ");
+		    filterString.append("admin ILIKE '"+ escapeForILike(country) +"'");
+            filterString.append("OR woe_label ILIKE '%"+ escapeForILike(country) +"' ");
             filterString.append(") ");
             
 		    Filter filter = ECQL.toFilter(filterString.toString());
@@ -773,7 +788,7 @@ public class GEOUtil {
 		try {
 			SimpleFeatureSource featureSource = SharedShapefiles.getFeatureSource(countryShapeFile);
             
-            String sanitized =  primaryDivision.replace("'", "''");
+            String sanitized =  escapeForILike(primaryDivision);
             StringBuffer filterString = new StringBuffer();
             filterString.append("name ILIKE '"+ sanitized +"' ");
             filterString.append("OR name_alt ILIKE '"+ sanitized +"' ");
