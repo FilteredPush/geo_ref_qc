@@ -2156,6 +2156,21 @@ public class DwCGeoRefDQDefinitionsTest {
 	}
 
 	/**
+	 * The specified bdqval:sourceAuthority literal and its alias "Getty TGN" are both the Getty TGN, 
+	 * the alias must not be reported as an unsupported authority.
+	 */
+	@Test
+	public void testStateprovinceFoundGettyAliasIsSupported() {
+		for (String authority : new String[] { "The Getty Thesaurus of Geographic Names (TGN)", "Getty TGN", "GETTY TGN" }) { 
+			DQResponse<ComplianceValue> r = DwCGeoRefDQ.validationStateprovinceFound("Queensland", authority);
+			for (String comment : r.getComment().split("\n")) { 
+				assertFalse(authority + ": " + comment, comment.contains("Unsupported"));
+			}
+		}
+		assertTrue(DwCGeoRefDQ.validationStateprovinceFound("Queensland", "Not an authority").getComment().length() > 0);
+	}
+
+	/**
 	 * Alpha-3 and numeric codes are amended to the alpha-2 code, not accepted as is.
 	 */
 	@Test

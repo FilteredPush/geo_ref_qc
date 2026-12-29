@@ -2899,7 +2899,7 @@ public class DwCGeoRefDQ{
         		result.addComment("dwc:stateProvince is empty");
         		result.setResultState(ResultState.INTERNAL_PREREQUISITES_NOT_MET);
         	} else { 
-        		if (sourceAuthority.equalsIgnoreCase(GettyLookup.GETTY_TGN)) {
+        		if (sourceAuthorityObject.getAuthority().equals(EnumGeoRefSourceAuthority.GETTY_TGN)) {
         			Boolean cached = GeoUtilSingleton.getInstance().getTgnPrimaryEntry(stateProvince);
         			if (cached!=null) { 
         				if (cached) {
