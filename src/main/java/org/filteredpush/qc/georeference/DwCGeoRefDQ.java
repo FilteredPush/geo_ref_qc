@@ -3693,6 +3693,9 @@ public class DwCGeoRefDQ{
         	if (sourceAuthorityObject.getAuthority().equals(EnumGeoRefSourceAuthority.INVALID)) { 
         		throw new SourceAuthorityException("Invalid Source Authority");
         	}
+        	if (!sourceAuthorityObject.getAuthority().equals(EnumGeoRefSourceAuthority.ADM1_UNION_EEZ)) { 
+        		throw new SourceAuthorityException("Unsupported sourceAuthority: ["+sourceAuthority+"]");
+        	}
 
         	if (GEOUtil.isEmpty(decimalLatitude)) { 
         		result.setResultState(ResultState.INTERNAL_PREREQUISITES_NOT_MET);
@@ -3704,97 +3707,67 @@ public class DwCGeoRefDQ{
         		result.setResultState(ResultState.INTERNAL_PREREQUISITES_NOT_MET);
         		result.addComment("The value provided for dwc:countryCode is empty");
         	} else { 
-        		if (!sourceAuthorityObject.getAuthority().equals(EnumGeoRefSourceAuthority.ADM1_UNION_EEZ)) { 
-        			result.setResultState(ResultState.EXTERNAL_PREREQUISITES_NOT_MET);
-        			result.addComment("Unsupported or unrecognized source authority.");
+        		String countryCode3 = CountryLookup.lookupCode3FromCodeName(countryCode.trim());
+        		Double lat = null;
+        		Double lng = null;
+        		try { 
+        			lat = Double.parseDouble(decimalLatitude.trim());
+        			lng = Double.parseDouble(decimalLongitude.trim());
+        		} catch (NumberFormatException e) { 
+        			lat = null;
+        		}
+        		if (countryCode3==null) { 
+        			result.setResultState(ResultState.NOT_AMENDED);
+        			result.addComment("dwc:countryCode ["+countryCode+"] is uninterpretable");
+        		} else if (lat==null || lng==null || lat.isNaN() || lat.isInfinite() || lng.isNaN() || lng.isInfinite()) { 
+        			result.setResultState(ResultState.NOT_AMENDED);
+        			result.addComment("Unable to read numeric values from dwc:decimalLatitude ["+decimalLatitude+"] and dwc:decimalLongitude ["+ decimalLongitude +"].");
         		} else { 
-        			String countryCode3 = countryCode;
-        			if (!countryCode.matches("^[A-Z]$")) {
-        				// expected case, two letter country code, find the three letter code used in the datasets.
-        				countryCode3 = CountryLookup.lookupCode3FromCodeName(countryCode);
-        			}
-        			if (countryCode3==null) { 
+        			// geodesic buffer of 3 km, a latitude or longitude out of range is near nothing and so can be amended
+        			double bufferKm = 3d;
+        			String latText = decimalLatitude.trim();
+        			String lngText = decimalLongitude.trim();
+        			if (GEOUtil.isPointNearCountryPlusEEZOrThrow(countryCode3, lat, lng, bufferKm)) { 
         				result.setResultState(ResultState.NOT_AMENDED);
-        				result.addComment("Unable to look up country from provided country code ["+countryCode+"].");
-        			} else {
-        				Double buffer_km = 3d;
-        				try { 
-        					Double lat = Double.parseDouble(decimalLatitude);
-        					Double lng = Double.parseDouble(decimalLongitude);
-        					if (GEOUtil.isPointNearCountryPlusEEZ(countryCode3, lat, lng, buffer_km)) { 
-        						result.setResultState(ResultState.NOT_AMENDED);
-        						result.addComment("Provided coordinate lies within the bounds of the country specified by the country code.");
-        					} else {
-        						result.addComment("Provided decimalLatitude and decimalLongitude fall outside the bounds of the country specified by the countryCode");
-        						// Point is outside country, try transpositions: 
-        						if (lng <= 90 && GEOUtil.isPointNearCountryPlusEEZ(countryCode3, lng, lat, buffer_km)) { 
-        							// lat/long switched
-        							result.setResultState(ResultState.AMENDED);
-        							result.addComment("Coordinate with dwc:decimalLatitude and dwc:decimalLongitude transposed lies within the bounds of the country specified by the country code.");
-        	        				Map<String, String> values = new HashMap<>();
-        	        				values.put("dwc:decimalLatitude", decimalLongitude);
-        	        				values.put("dwc:decimalLongitude", decimalLatitude);
-        	        				result.setValue(new AmendmentValue(values));
-        						} else if (GEOUtil.isPointNearCountryPlusEEZ(countryCode3, -lat, lng, buffer_km)) {
-        							// lat sign switched
-        							result.setResultState(ResultState.AMENDED);
-        							result.addComment("Coordinate with dwc:decimalLatitude and dwc:decimalLongitude transposed lies within the bounds of the country specified by the country code.");
-        	        				Map<String, String> values = new HashMap<>();
-        	        				String switchedLat = decimalLatitude;
-        	        				if (decimalLatitude.contains("-")) { 
-        	        					switchedLat = decimalLatitude.replace("-", "");
-        	        				} else { 
-        	        					switchedLat = "-" + decimalLatitude.trim();
-        	        				}
-        	        				values.put("dwc:decimalLatitude", switchedLat);
-        	        				values.put("dwc:decimalLongitude", decimalLongitude);
-        	        				result.setValue(new AmendmentValue(values));
-        						} else if (GEOUtil.isPointNearCountryPlusEEZ(countryCode3, lat, -lng, buffer_km)) {
-        							// long sign switched
-        							result.setResultState(ResultState.AMENDED);
-        							result.addComment("Coordinate with dwc:decimalLatitude and dwc:decimalLongitude transposed lies within the bounds of the country specified by the country code.");
-        	        				Map<String, String> values = new HashMap<>();
-        	        				String switchedLong = decimalLongitude;
-        	        				if (decimalLongitude.contains("-")) { 
-        	        					switchedLong = decimalLongitude.replace("-", "");
-        	        				} else { 
-        	        					switchedLong = "-" + decimalLongitude.trim();
-        	        				}
-        	        				values.put("dwc:decimalLatitude", decimalLatitude);
-        	        				values.put("dwc:decimalLongitude", switchedLong);
-        	        				result.setValue(new AmendmentValue(values));      
-        						} else if (GEOUtil.isPointNearCountryPlusEEZ(countryCode3, -lat, -lng, buffer_km)) {
-        							// lat and long sign switched
-        							result.setResultState(ResultState.AMENDED);
-        							result.addComment("Coordinate with dwc:decimalLatitude and dwc:decimalLongitude transposed lies within the bounds of the country specified by the country code.");
-        	        				Map<String, String> values = new HashMap<>();
-        	        				String switchedLat = decimalLatitude;
-        	        				if (decimalLatitude.contains("-")) { 
-        	        					switchedLat = decimalLatitude.replace("-", "");
-        	        				} else { 
-        	        					switchedLat = "-" + decimalLatitude.trim();
-        	        				}
-        	        				String switchedLong = decimalLongitude;
-        	        				if (decimalLongitude.contains("-")) { 
-        	        					switchedLong = decimalLongitude.replace("-", "");
-        	        				} else { 
-        	        					switchedLong = "-" + decimalLongitude.trim();
-        	        				}
-        	        				values.put("dwc:decimalLatitude", switchedLat);
-        	        				values.put("dwc:decimalLongitude", switchedLong);
-        	        				result.setValue(new AmendmentValue(values));          	        				
-        						} else { 
-        							result.setResultState(ResultState.NOT_AMENDED);
-        							result.addComment("Transformations of provided decimalLatitude and decimalLongitude do not place the coordinate inside the boundary for the countryCode.");
-        						}
-        					}
-        				} catch (NumberFormatException e) { 
+        				result.addComment("Provided coordinate lies within the bounds of the country specified by the country code.");
+        			} else { 
+        				String newLat = null;
+        				String newLng = null;
+        				String how = null;
+        				if (GEOUtil.isPointNearCountryPlusEEZOrThrow(countryCode3, lng, lat, bufferKm)) { 
+        					newLat = lngText;
+        					newLng = latText;
+        					how = "dwc:decimalLatitude and dwc:decimalLongitude transposed";
+        				} else if (GEOUtil.isPointNearCountryPlusEEZOrThrow(countryCode3, -lat, lng, bufferKm)) { 
+        					newLat = signReversed(latText);
+        					newLng = lngText;
+        					how = "dwc:decimalLatitude sign reversed";
+        				} else if (GEOUtil.isPointNearCountryPlusEEZOrThrow(countryCode3, lat, -lng, bufferKm)) { 
+        					newLat = latText;
+        					newLng = signReversed(lngText);
+        					how = "dwc:decimalLongitude sign reversed";
+        				} else if (GEOUtil.isPointNearCountryPlusEEZOrThrow(countryCode3, -lat, -lng, bufferKm)) { 
+        					newLat = signReversed(latText);
+        					newLng = signReversed(lngText);
+        					how = "dwc:decimalLatitude and dwc:decimalLongitude signs reversed";
+        				}
+        				if (how==null) { 
         					result.setResultState(ResultState.NOT_AMENDED);
-        					result.addComment("Error parsing numeric latitude/longitude from provided dwc:decimalLatitude ["+decimalLatitude+"] or dwc:decimalLongitude ["+ decimalLongitude +"].");
+        					result.addComment("Transformations of provided decimalLatitude and decimalLongitude do not place the coordinate inside the boundary for the countryCode.");
+        				} else { 
+        					Map<String, String> values = new HashMap<>();
+        					values.put("dwc:decimalLatitude", newLat);
+        					values.put("dwc:decimalLongitude", newLng);
+        					result.setValue(new AmendmentValue(values));
+        					result.setResultState(ResultState.AMENDED);
+        					result.addComment(how + " to fit dwc:countryCode=" + countryCode.trim());
         				}
         			}
         		}
         	}
+        } catch (IOException e) { 
+        	result.setResultState(ResultState.EXTERNAL_PREREQUISITES_NOT_MET);
+        	result.addComment("Error reading the spatial data: " + e.getMessage());
         } catch (SourceAuthorityException e) { 
         	result.setResultState(ResultState.EXTERNAL_PREREQUISITES_NOT_MET);
         	result.addComment("Error with specified Source Authority: " + e.getMessage());
@@ -3802,6 +3775,18 @@ public class DwCGeoRefDQ{
         
         return result;
     }
+
+    /** Reverse the sign of a number given as text: a leading minus is removed, a plus replaced, otherwise a minus is added. */
+    private static String signReversed(String number) { 
+        String value = number.trim();
+        if (value.startsWith("-")) { 
+            return value.substring(1).trim();
+        } else if (value.startsWith("+")) { 
+            return "-" + value.substring(1).trim();
+        }
+        return "-" + value;
+    }
+
     
     /**
      * Are the supplied geographic coordinates within a defined buffer of the center of the country?
