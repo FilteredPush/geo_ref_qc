@@ -52,7 +52,7 @@ public final class GeodesicDistance {
 		if (geometry.intersects(FACTORY.createPoint(new Coordinate(longitude, latitude)))) {
 			return true;
 		}
-		if (!(distanceMeters > 0d)) {
+		if (!(distanceMeters > 0d) || !(Math.abs(latitude) <= 90d && Math.abs(longitude) <= 180d)) {
 			return false;
 		}
 		Window window = new Window(latitude, longitude, distanceMeters);

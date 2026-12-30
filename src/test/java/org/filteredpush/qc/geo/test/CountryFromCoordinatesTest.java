@@ -32,6 +32,9 @@ public class CountryFromCoordinatesTest {
 		assertTrue(GeodesicDistance.isWithin(g, 15, 15, 0));
 		assertTrue(GeodesicDistance.isWithin(g, 10, 15, 0));
 		assertFalse(GeodesicDistance.isWithin(g, 9.9, 15, 0));
+		// coordinates out of range are near nothing
+		assertFalse(GeodesicDistance.isWithin(g, 135.87, 15, 3000));
+		assertFalse(GeodesicDistance.isWithin(g, 15, 181, 3000));
 	}
 
 	@Test
