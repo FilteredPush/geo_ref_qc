@@ -25,6 +25,9 @@ import org.locationtech.jts.algorithm.locate.SimplePointInAreaLocator;
  */
 public final class GeodesicDistance {
 
+	/** Coordinates closer than this (about 0.1 mm) are the same place; shapefiles hold floating point noise. */
+	private static final double SAME_PLACE_DEGREES = 1e-9d;
+
 	/** Longest piece (in degrees of latitude or longitude) of a boundary segment that is measured. */
 	public static final double STEP_DEGREES = 0.1d;
 
@@ -52,7 +55,19 @@ public final class GeodesicDistance {
 		if (covers(geometry, new Coordinate(longitude, latitude))) {
 			return true;
 		}
-		if (!(distanceMeters > 0d) || !(Math.abs(latitude) <= 90d && Math.abs(longitude) <= 180d)) {
+		if (!(distanceMeters >= 0d) || !(Math.abs(latitude) <= 90d && Math.abs(longitude) <= 180d)) {
+			return false;
+		}
+		if (distanceMeters == 0d) {
+			// only a point feature at the very same place is on the point; areas were covered above
+			for (int g = 0; g < geometry.getNumGeometries(); g++) {
+				Geometry part = geometry.getGeometryN(g);
+				if (part instanceof Point && !part.isEmpty()
+						&& Math.abs(((Point) part).getX() - longitude) < SAME_PLACE_DEGREES
+						&& Math.abs(((Point) part).getY() - latitude) < SAME_PLACE_DEGREES) {
+					return true;
+				}
+			}
 			return false;
 		}
 		Window window = new Window(latitude, longitude, distanceMeters);
