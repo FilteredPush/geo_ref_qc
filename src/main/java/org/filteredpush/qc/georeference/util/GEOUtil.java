@@ -468,81 +468,151 @@ public class GEOUtil {
 		return result;
 	}
 	
+	/** The distance from land (200 nautical miles) at and beyond which a point that is in no boundary is in the high seas. */
+	public static final double HIGH_SEAS_DISTANCE_METERS = 370400d;
+
 	/**
-	 * Given a decimal latitude and decimal longitude, return the country code for a containing country, including EEZ
-	 * for the specified coordinate.
-	 *
-	 * @param latitude to check
-	 * @param longitude to check
-	 * @return an ISO three letter country code, or null if not matched or if multiple matches.
+	 * The country that a point is attributed to by {@link GEOUtil#getCountryForPoint(double, double)}.
 	 */
-	public static String getCountryForPoint(String latitude, String longitude) { 
-		String result = null;
-		URL combinedShapeFile = GEOUtil.class.getResource("/org.filteredpush.kuration.services/merged_countries_and_eez.shp");
-		try {
-			SimpleFeatureSource featureSource = SharedShapefiles.getFeatureSource(combinedShapeFile);
-		    Filter filter = ECQL.toFilter("CONTAINS(the_geom, POINT(" + longitude + " " + latitude + "))");
-		    logger.debug(filter.toString());
-		    SimpleFeatureCollection collection=featureSource.getFeatures(filter);
-		    logger.debug(collection.size());
-		    if (!collection.isEmpty()) {
-		    	if (collection.size()==1) {
-		    		SimpleFeature feature;
-		    		// close the iterator, an unclosed iterator leaves a shapefile reader open, holding locks on the .shp and .dbf 
-		    		try (SimpleFeatureIterator i = collection.features()) { 
-		    			feature = i.next();
-		    		}
-		    		logger.debug(feature.getAttribute("ISO_SOV1").toString());
-		    		// special case handling for failure -99 for France SOVEREIGNT: France and others 
-		    		if (feature.getAttribute("ISO_SOV1").toString().equals("-99")) {
-		    			String sovereignt = feature.getAttribute("SOVEREIGNT").toString();
-		    			logger.debug(sovereignt);
-		    			String matchedCode = CountryLookup.lookupCode3FromCodeName(sovereignt);
-		    			if (matchedCode!=null) {
-		    			   result = matchedCode;
-		    			} else { 
-		    				result = feature.getAttribute("ISO_SOV1").toString();
-		    			}
-		    		} else { 
-		    			result = feature.getAttribute("ISO_SOV1").toString();
-		    		}
-		    		if (!GEOUtil.isEmpty(feature.getAttribute("ISO_SOV2").toString())) {
-		    			result = null;
-		    		}
-		    	}  else { 
-		    		try (SimpleFeatureIterator i = collection.features()) { 
-		    			SimpleFeature feature = i.next();
-		    			String aMatch = feature.getAttribute("ISO_SOV1").toString();
-		    			logger.debug(aMatch);
-		    			boolean singleMatch = true;
-		    			if (!GEOUtil.isEmpty(feature.getAttribute("ISO_SOV2").toString())) {
-		    				singleMatch=false;
-		    			}
-		    			while (i.hasNext() && singleMatch) { 
-		    				feature = i.next();
-		    				String anotherMatch = feature.getAttribute("ISO_SOV1").toString();
-		    				if (!GEOUtil.isEmpty(feature.getAttribute("ISO_SOV2").toString())) {
-		    					singleMatch=false;
-		    				}
-		    				logger.debug(anotherMatch);
-		    				if (! aMatch.equals(anotherMatch)) { 
-		    					singleMatch = false;
-		    				}
-		    			}
-		    			if (singleMatch) {
-		    				result = aMatch;
-		    			}
-		    		}
-		    	}
-		    }
-		} catch (IOException e) {
-			logger.debug(e.getMessage());
-		} catch (CQLException e) {
-			logger.debug(e.getMessage());
+	public static final class CountryForPoint {
+		private final String countryCode3;
+		private final boolean highSeas;
+		private final String comment;
+
+		CountryForPoint(String countryCode3, boolean highSeas, String comment) {
+			this.countryCode3 = countryCode3;
+			this.highSeas = highSeas;
+			this.comment = comment;
 		}
-		return result;
+
+		/** @return the ISO three letter code of the single country the point is attributed to, null if none. */
+		public String getCountryCode3() { return countryCode3; }
+
+		/** @return true if the point is in no boundary and 200 nautical miles or more from land. */
+		public boolean isHighSeas() { return highSeas; }
+
+		/** @return why the point is attributed to no country, or null. */
+		public String getComment() { return comment; }
 	}
-	
+
+	/**
+	 * Given a decimal latitude and decimal longitude, find the single country (alpha-3 code) that the point
+	 * is attributable to in the merged countries and exclusive economic zones dataset.
+	 * <ol>
+	 * <li>The code of each polygon containing the point is normalized: where the dataset has no code
+	 *  (ISO_SOV1 is -99) it is looked up from SOVEREIGNT, and if that fails (Kashmir, Somaliland) the polygon is unresolved.</li>
+	 * <li>Land wins: if any containing polygon is land (SOVEREIGNT is not empty) only the land polygons count
+	 *  and the sea polygons, shared or not, are ignored.  The code is that of the land polygons if they all agree and resolve.</li>
+	 * <li>Otherwise, with only sea polygons, a polygon with a second sovereign (ISO_SOV2) makes the point
+	 *  attributable to no single country, else the code is that of the polygons if they agree and resolve.</li>
+	 * <li>With no containing polygon the point is in the high seas (code XZ is up to the caller) only if it is 
+	 *  {@link #HIGH_SEAS_DISTANCE_METERS} (200 nautical miles) or more, geodesically, from land in 
+	 *  ne_10m_land and ne_10m_minor_islands.</li>
+	 * </ol>
+	 *
+	 * @param latitude to check, in decimal degrees
+	 * @param longitude to check, in decimal degrees
+	 * @return the result, whose country code is null and whose comment says why if no single country applies.
+	 * @throws IOException if a shapefile can not be read.
+	 */
+	public static CountryForPoint getCountryForPoint(double latitude, double longitude) throws IOException { 
+		URL combinedShapeFile = GEOUtil.class.getResource("/org.filteredpush.kuration.services/merged_countries_and_eez.shp");
+		SimpleFeatureSource featureSource = SharedShapefiles.getFeatureSource(combinedShapeFile);
+		List<SimpleFeature> land = new ArrayList<SimpleFeature>();
+		List<SimpleFeature> sea = new ArrayList<SimpleFeature>();
+		try { 
+			Filter filter = ECQL.toFilter("CONTAINS(the_geom, POINT(" + Double.toString(longitude) + " " + Double.toString(latitude) + "))");
+			SimpleFeatureCollection collection = featureSource.getFeatures(filter);
+			// close the iterator, an unclosed iterator leaves a shapefile reader open, holding locks on the .shp and .dbf 
+			try (SimpleFeatureIterator i = collection.features()) { 
+				while (i.hasNext()) { 
+					SimpleFeature feature = i.next();
+					if (GEOUtil.isEmpty(attributeText(feature, "SOVEREIGNT"))) { 
+						sea.add(feature);
+					} else { 
+						land.add(feature);
+					}
+				}
+			}
+		} catch (CQLException e) {
+			throw new IOException(e.getMessage(), e);
+		}
+		if (land.isEmpty() && sea.isEmpty()) { 
+			if (isFartherFromLand(latitude, longitude, HIGH_SEAS_DISTANCE_METERS)) { 
+				return new CountryForPoint(null, true, null);
+			}
+			return new CountryForPoint(null, false, "The coordinate lies in no boundary, but within 200 nautical miles of land.");
+		}
+		boolean isLand = !land.isEmpty();
+		List<SimpleFeature> features = isLand ? land : sea;
+		String code = null;
+		for (SimpleFeature feature : features) { 
+			if (!isLand && !GEOUtil.isEmpty(attributeText(feature, "ISO_SOV2"))) { 
+				return new CountryForPoint(null, false, "The coordinate lies in a boundary shared by more than one country.");
+			}
+			String featureCode = attributeText(feature, "ISO_SOV1");
+			if (featureCode.equals("-99")) { 
+				// the dataset has no code for France, Norway and others: use the sovereign
+				featureCode = CountryLookup.lookupCode3FromCodeName(attributeText(feature, "SOVEREIGNT"));
+			}
+			if (featureCode == null) { 
+				return new CountryForPoint(null, false, "No country code could be found for the sovereign ["+ attributeText(feature, "SOVEREIGNT") +"] of the boundary containing the coordinate.");
+			}
+			if (code == null) { 
+				code = featureCode;
+			} else if (!code.equals(featureCode)) { 
+				return new CountryForPoint(null, false, "The coordinate lies in the boundaries of more than one country.");
+			}
+		}
+		return new CountryForPoint(code, false, null);
+	}
+
+	private static String attributeText(SimpleFeature feature, String name) { 
+		Object value = feature.getAttribute(name);
+		return value==null ? "" : value.toString();
+	}
+
+	/** Holds the geometries of the land datasets, read on first use. */
+	private static final class LandGeometries { 
+		static final List<org.locationtech.jts.geom.Geometry> GEOMETRIES = new ArrayList<org.locationtech.jts.geom.Geometry>();
+		static boolean loaded = false;
+
+		static synchronized List<org.locationtech.jts.geom.Geometry> get() throws IOException { 
+			if (!loaded) { 
+				List<org.locationtech.jts.geom.Geometry> read = new ArrayList<org.locationtech.jts.geom.Geometry>();
+				for (String name : new String[] { "ne_10m_land", "ne_10m_minor_islands" }) { 
+					URL shapeFile = GEOUtil.class.getResource("/org.filteredpush.kuration.services/" + name + ".shp");
+					SimpleFeatureSource source = SharedShapefiles.getFeatureSource(shapeFile);
+					try (SimpleFeatureIterator i = source.getFeatures().features()) { 
+						while (i.hasNext()) { 
+							Object geometry = i.next().getDefaultGeometry();
+							if (geometry instanceof org.locationtech.jts.geom.Geometry) { 
+								read.add((org.locationtech.jts.geom.Geometry) geometry);
+							}
+						}
+					}
+				}
+				GEOMETRIES.addAll(read);
+				loaded = true;
+			}
+			return GEOMETRIES;
+		}
+	}
+
+	/**
+	 * Is a point at least a geodesic distance (WGS84) from all land in the Natural Earth ne_10m_land and
+	 * ne_10m_minor_islands (land includes Antarctica)?
+	 *
+	 * @param latitude of the point
+	 * @param longitude of the point
+	 * @param distanceMeters the distance in meters.
+	 * @return true if the point is not on land and no land lies closer than distanceMeters to it.
+	 * @throws IOException if a shapefile can not be read.
+	 */
+	public static boolean isFartherFromLand(double latitude, double longitude, double distanceMeters) throws IOException { 
+		return !GeodesicDistance.isWithin(LandGeometries.get(), latitude, longitude, Math.nextDown(distanceMeters));
+	}
+
 	/**
 	 * Test to see if a point is near (to a specified distance in km) or within a country.
 	 *
@@ -577,17 +647,24 @@ public class GEOUtil {
 	 * @param latitude of point to check
 	 * @param longitude of point to check
 	 * @param distanceKm buffer distance in km.
-	 * @return true if latitude/longitude is inside or within distanceKm of any part of country or EEZ.
+	 * @return true if latitude/longitude is inside or within a geodesic distance of distanceKm of any part of country or EEZ.
 	 */
 	public static boolean isPointNearCountryPlusEEZ(String countryCode, double latitude, double longitude, double distanceKm) { 
 		boolean result = false;
 		URL combinedShapeFile = GEOUtil.class.getResource("/org.filteredpush.kuration.services/merged_countries_and_eez.shp");
 		try {
 			SimpleFeatureSource featureSource = SharedShapefiles.getFeatureSource(combinedShapeFile);
-			double distanceD = distanceKm / 111d; // GeoTools ignores units, uses units of underlying projection (degrees in this case), fudge by dividing km by number of km in one degree of latitude (this will describe a wide ellipse far north or south).
-			Filter filter = ECQL.toFilter("ISO_SOV1 ILIKE '"+ escapeForILike(countryCode) +"' AND DWITHIN(the_geom, POINT(" + Double.toString(longitude) + " " + Double.toString(latitude) + "), "+ distanceD +", kilometers)");
+			Filter filter = ECQL.toFilter("ISO_SOV1 ILIKE '"+ escapeForILike(countryCode) +"'");
 			SimpleFeatureCollection collection=featureSource.getFeatures(filter);
-			result = !collection.isEmpty();
+			try (SimpleFeatureIterator i = collection.features()) { 
+				while (i.hasNext() && !result) { 
+					Object geometry = i.next().getDefaultGeometry();
+					if (geometry instanceof org.locationtech.jts.geom.Geometry) { 
+						// the buffer is a geodesic distance, so it is the same in every direction and wraps at the antimeridian.
+						result = GeodesicDistance.isWithin((org.locationtech.jts.geom.Geometry) geometry, latitude, longitude, distanceKm * 1000d);
+					}
+				}
+			}
 		} catch (IOException e) {
 			logger.debug(e.getMessage());
 		} catch (CQLException e) {

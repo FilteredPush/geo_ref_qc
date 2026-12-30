@@ -32,34 +32,23 @@ public class GeoUtilsTestIT {
 
 	@Test
 	public void testPointInHighSeas() { 
-		String latitude = "-38.280937";
-		String longitude = "72.047790";
 		try {
-			assertEquals(true, GEOUtil.isHighSeas(latitude, longitude));
-
-			latitude = "71.295556";
-			longitude = "-156.766389";
-			assertEquals(false, GEOUtil.isHighSeas(latitude, longitude));
-
-			latitude = "x";
-			longitude = "y";
-			assertEquals(false, GEOUtil.isHighSeas(latitude, longitude));
-
-			latitude = "";
-			longitude = "";
-			assertEquals(false, GEOUtil.isHighSeas(latitude, longitude));
-
+			// about 258 nautical miles from land, in the high seas
+			assertEquals(true, GEOUtil.getCountryForPoint(-38.280937d, 72.047790d).isHighSeas());
+			assertEquals(false, GEOUtil.getCountryForPoint(71.295556d, -156.766389d).isHighSeas());
+			// within 200 nautical miles of land, in no boundary
+			assertEquals(false, GEOUtil.getCountryForPoint(-38.0d, 72.0d).isHighSeas());
 		} catch (Exception e) {
 			fail(e.getMessage());
 		}
 	}
 	
 	@Test
-	public void testGetCountryForPoint() { 
+	public void testGetCountryForPoint() throws IOException { 
 
 		String latitude = "71.295556";
 		String longitude = "-156.766389";
-		assertEquals("USA", GEOUtil.getCountryForPoint(latitude, longitude));
+		assertEquals("USA", GEOUtil.getCountryForPoint(Double.parseDouble(latitude), Double.parseDouble(longitude)).getCountryCode3());
 
 		try {
 			String countryListUri = "https://raw.githubusercontent.com/mihai-craita/countries_center_box/master/countries.csv";
@@ -86,7 +75,7 @@ public class GeoUtilsTestIT {
 				// GAB, LIE have wrong sign in data set.  
 				// CYP, MCO come up with multiple matches from buffers
 				if (countryCode3!=null) { 
-					assertEquals(countryCode3,GEOUtil.getCountryForPoint(latitude, longitude));
+					assertEquals(countryCode3,GEOUtil.getCountryForPoint(Double.parseDouble(latitude), Double.parseDouble(longitude)).getCountryCode3());
 				}
 			}
 		} catch (IOException e) {

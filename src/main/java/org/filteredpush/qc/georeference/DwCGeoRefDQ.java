@@ -2111,6 +2111,10 @@ public class DwCGeoRefDQ{
         		throw new SourceAuthorityException("Invalid Source Authority");
         	}
 
+        	if (!sourceAuthorityObject.getAuthority().equals(EnumGeoRefSourceAuthority.ADM1_UNION_EEZ)) { 
+        		throw new SourceAuthorityException("Unsupported sourceAuthority: ["+sourceAuthority+"]");
+        	}
+
         	if (!GEOUtil.isEmpty(countryCode)) {
         		result.addComment("Not altering existing countryCode value.");
         		result.setResultState(ResultState.INTERNAL_PREREQUISITES_NOT_MET);
@@ -2121,30 +2125,43 @@ public class DwCGeoRefDQ{
         		result.addComment("No value supplied for dwc:decimalLongitude, unable to propose a dwc:countryCode .");
         		result.setResultState(ResultState.INTERNAL_PREREQUISITES_NOT_MET);
         	} else { 
-
-        		String countryCode3 = GEOUtil.getCountryForPoint(decimalLatitude, decimalLongitude);
-        		if (countryCode3== null) { 
-        			if (GEOUtil.isHighSeas(decimalLatitude, decimalLongitude)) { 
-						result.addComment("Propose filling in empty countryCode with value XZ for high seas, which contains the coordinate specified by dwc:decimalLatitude ["+decimalLatitude+"], dwc:decimalLongitude ["+decimalLongitude+"].");
-						result.setResultState(ResultState.FILLED_IN);
-						Map<String, String> values = new HashMap<>();
-        				values.put("dwc:countryCode", "XZ") ;
-						result.setValue(new AmendmentValue(values));
-					} else { 
-						result.addComment("No unique dwc:contryCode found containing the coordinate specified by dwc:decimalLatitude ["+decimalLatitude+"], dwc:decimalLongitude ["+decimalLongitude+"].");
-						result.setResultState(ResultState.NOT_AMENDED);
-					}
+        		String where = "the coordinate specified by dwc:decimalLatitude ["+decimalLatitude+"], dwc:decimalLongitude ["+decimalLongitude+"].";
+        		Double lat = null;
+        		Double lng = null;
+        		try { 
+        			lat = Double.parseDouble(decimalLatitude.trim());
+        			lng = Double.parseDouble(decimalLongitude.trim());
+        		} catch (NumberFormatException e) { 
+        			lat = null;
+        		}
+        		if (lat==null || lat.isNaN() || lng.isNaN() || Math.abs(lat) > 90d || Math.abs(lng) > 180d) { 
+        			result.addComment("The values of dwc:decimalLatitude ["+decimalLatitude+"] and dwc:decimalLongitude ["+decimalLongitude+"] are not a valid coordinate, unable to propose a dwc:countryCode.");
+        			result.setResultState(ResultState.NOT_AMENDED);
         		} else { 
-        			String countryCode2 = CountryLookup.lookupCode2FromCodeName(countryCode3);
-        			if (countryCode2==null) {  
-        				result.addComment("Error finding dwc:contryCode in ISO 2 letter form from 3 letter form ["+countryCode3+"] found containing the coordinate specified by dwc:decimalLatitude ["+decimalLatitude+"], dwc:decimalLongitude ["+decimalLongitude+"].");
-        				result.setResultState(ResultState.NOT_AMENDED);
+        			GEOUtil.CountryForPoint found = GEOUtil.getCountryForPoint(lat, lng);
+        			if (found.getCountryCode3()==null) { 
+        				if (found.isHighSeas()) { 
+        					result.addComment("Propose filling in empty countryCode with value XZ for high seas, which contains "+ where);
+        					result.setResultState(ResultState.FILLED_IN);
+        					Map<String, String> values = new HashMap<>();
+        					values.put("dwc:countryCode", "XZ") ;
+        					result.setValue(new AmendmentValue(values));
+        				} else { 
+        					result.addComment("No unique dwc:countryCode found containing "+ where + " " + found.getComment());
+        					result.setResultState(ResultState.NOT_AMENDED);
+        				}
         			} else { 
-        				result.addComment("Propose filling in empty countryCode with value ["+countryCode2+"] which contains the coordinate specified by dwc:decimalLatitude ["+decimalLatitude+"], dwc:decimalLongitude ["+decimalLongitude+"].");
-        				result.setResultState(ResultState.FILLED_IN);
-        				Map<String, String> values = new HashMap<>();
-        				values.put("dwc:countryCode", countryCode2) ;
-        				result.setValue(new AmendmentValue(values));
+        				String countryCode2 = CountryLookup.lookupCode2FromCodeName(found.getCountryCode3());
+        				if (countryCode2==null) {  
+        					result.addComment("Error finding dwc:countryCode in ISO 2 letter form from 3 letter form ["+found.getCountryCode3()+"] found containing "+ where);
+        					result.setResultState(ResultState.NOT_AMENDED);
+        				} else { 
+        					result.addComment("Propose filling in empty countryCode with value ["+countryCode2+"] which contains "+ where);
+        					result.setResultState(ResultState.FILLED_IN);
+        					Map<String, String> values = new HashMap<>();
+        					values.put("dwc:countryCode", countryCode2) ;
+        					result.setValue(new AmendmentValue(values));
+        				}
         			}
         		}
         	}
@@ -2152,6 +2169,9 @@ public class DwCGeoRefDQ{
         } catch (SourceAuthorityException e) { 
         	result.setResultState(ResultState.EXTERNAL_PREREQUISITES_NOT_MET);
         	result.addComment("Error with specified Source Authority: " + e.getMessage());
+        } catch (IOException e) { 
+        	result.setResultState(ResultState.EXTERNAL_PREREQUISITES_NOT_MET);
+        	result.addComment("The country and exclusive economic zone data of the sourceAuthority could not be read: " + e.getMessage());
         }
         
         return result;

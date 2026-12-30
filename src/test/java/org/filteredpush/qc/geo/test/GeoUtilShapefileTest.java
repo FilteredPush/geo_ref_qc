@@ -98,16 +98,27 @@ public class GeoUtilShapefileTest {
 		assertTrue("GeoTools reported problems with shapefile readers: " + messages, records.isEmpty());
 	}
 
+	/** The country code of the point given as text, null if none or if the text is not numbers. */
+	private static String countryOf(String latitude, String longitude) {
+		try {
+			return GEOUtil.getCountryForPoint(Double.parseDouble(latitude), Double.parseDouble(longitude)).getCountryCode3();
+		} catch (NumberFormatException e) {
+			return null;
+		} catch (java.io.IOException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
 	/**
 	 * Test getCountryForPoint for points in a country, in the high seas, and invalid coordinates.
 	 */
 	@Test
 	public void testGetCountryForPoint() {
-		assertEquals("PRK", GEOUtil.getCountryForPoint(KP_LAT, KP_LNG));
-		assertEquals("KOR", GEOUtil.getCountryForPoint(KR_LAT, KR_LNG));
-		assertNull(GEOUtil.getCountryForPoint(HIGH_SEAS_LAT, HIGH_SEAS_LNG));
+		assertEquals("PRK", countryOf(KP_LAT, KP_LNG));
+		assertEquals("KOR", countryOf(KR_LAT, KR_LNG));
+		assertNull(countryOf(HIGH_SEAS_LAT, HIGH_SEAS_LNG));
 		// not numbers, CQL can not be parsed
-		assertNull(GEOUtil.getCountryForPoint("foo", "bar"));
+		assertNull(countryOf("foo", "bar"));
 		assertNoShapefileWarnings();
 	}
 
@@ -146,8 +157,8 @@ public class GeoUtilShapefileTest {
 	@Test
 	public void testRepeatedQueriesCloseReaders() {
 		for (int i=0; i<10; i++) {
-			assertEquals("PRK", GEOUtil.getCountryForPoint(KP_LAT, KP_LNG));
-			assertEquals("KOR", GEOUtil.getCountryForPoint(KR_LAT, KR_LNG));
+			assertEquals("PRK", countryOf(KP_LAT, KP_LNG));
+			assertEquals("KOR", countryOf(KR_LAT, KR_LNG));
 			assertTrue(GEOUtil.isPointInCountry("Korea", Double.parseDouble(KR_LAT), Double.parseDouble(KR_LNG)));
 			assertTrue(GEOUtil.isPointNearCountry("Korea", Double.parseDouble(KR_LAT), Double.parseDouble(KR_LNG), 10d));
 			assertTrue(GEOUtil.isPointNearCountryPlusEEZ("KOR", Double.parseDouble(KR_LAT), Double.parseDouble(KR_LNG), 10d));
@@ -173,9 +184,9 @@ public class GeoUtilShapefileTest {
 			for (int t=0; t<8; t++) { 
 				tasks.add(() -> { 
 					for (int i=0; i<10; i++) { 
-						assertEquals("PRK", GEOUtil.getCountryForPoint(KP_LAT, KP_LNG));
-						assertEquals("KOR", GEOUtil.getCountryForPoint(KR_LAT, KR_LNG));
-						assertNull(GEOUtil.getCountryForPoint(HIGH_SEAS_LAT, HIGH_SEAS_LNG));
+						assertEquals("PRK", countryOf(KP_LAT, KP_LNG));
+						assertEquals("KOR", countryOf(KR_LAT, KR_LNG));
+						assertNull(countryOf(HIGH_SEAS_LAT, HIGH_SEAS_LNG));
 						assertTrue(GEOUtil.isPointInCountry("Korea", Double.parseDouble(KR_LAT), Double.parseDouble(KR_LNG)));
 						assertFalse(GEOUtil.isPointInCountry("Korea", Double.parseDouble(KP_LAT), Double.parseDouble(KP_LNG)));
 					}

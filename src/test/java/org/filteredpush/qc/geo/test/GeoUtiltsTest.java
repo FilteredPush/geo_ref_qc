@@ -366,15 +366,15 @@ public class GeoUtiltsTest {
 	}
 	
 	@Test
-	public void testGetCountryForPoint() { 
+	public void testGetCountryForPoint() throws IOException { 
 
 		String latitude = "71.295556";
 		String longitude = "-156.766389";
-		assertEquals("USA", GEOUtil.getCountryForPoint(latitude, longitude));
+		assertEquals("USA", GEOUtil.getCountryForPoint(Double.parseDouble(latitude), Double.parseDouble(longitude)).getCountryCode3());
 
 		longitude = "-95.689444";
 		latitude = "39.055833";
-		assertEquals("USA", GEOUtil.getCountryForPoint(latitude, longitude));
+		assertEquals("USA", GEOUtil.getCountryForPoint(Double.parseDouble(latitude), Double.parseDouble(longitude)).getCountryCode3());
 
 	}
 	
