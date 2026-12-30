@@ -36,8 +36,8 @@ public class GeoUtilsTestIT {
 			// about 258 nautical miles from land, in the high seas
 			assertEquals(true, GEOUtil.getCountryForPoint(-38.280937d, 72.047790d).isHighSeas());
 			assertEquals(false, GEOUtil.getCountryForPoint(71.295556d, -156.766389d).isHighSeas());
-			// within 200 nautical miles of land, in no boundary
-			assertEquals(false, GEOUtil.getCountryForPoint(-38.0d, 72.0d).isHighSeas());
+			// inside a French EEZ near Amsterdam Island: not high seas
+			assertEquals(false, GEOUtil.getCountryForPoint(-37.8d, 77.0d).isHighSeas());
 		} catch (Exception e) {
 			fail(e.getMessage());
 		}
