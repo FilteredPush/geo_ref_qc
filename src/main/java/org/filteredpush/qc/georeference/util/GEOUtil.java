@@ -693,22 +693,52 @@ public class GEOUtil {
 	 * @throws IOException if the shapefile can not be read or the condition is invalid
 	 */
 	static boolean isNearFeatures(URL shapeFile, String condition, double latitude, double longitude, double distanceKm) throws IOException { 
+		for (org.locationtech.jts.geom.Geometry geometry : selectedGeometries(shapeFile, condition)) { 
+			if (GeodesicDistance.isWithin(geometry, latitude, longitude, distanceKm * 1000d)) { 
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Geometries selected by a condition, kept for the next call: reading a country's EEZ is slower than testing a point against it. */
+	private static final int SELECTED_GEOMETRIES_CACHED = 16;
+	private static final Map<String, List<org.locationtech.jts.geom.Geometry>> SELECTED_GEOMETRIES =
+			new java.util.LinkedHashMap<String, List<org.locationtech.jts.geom.Geometry>>(32, 0.75f, true) {
+				private static final long serialVersionUID = 1L;
+				@Override
+				protected boolean removeEldestEntry(Map.Entry<String, List<org.locationtech.jts.geom.Geometry>> eldest) {
+					return size() > SELECTED_GEOMETRIES_CACHED;
+				}
+			};
+
+	private static List<org.locationtech.jts.geom.Geometry> selectedGeometries(URL shapeFile, String condition) throws IOException { 
+		String key = shapeFile.toString() + "|" + condition;
+		synchronized (SELECTED_GEOMETRIES) { 
+			List<org.locationtech.jts.geom.Geometry> cached = SELECTED_GEOMETRIES.get(key);
+			if (cached != null) { 
+				return cached;
+			}
+		}
+		List<org.locationtech.jts.geom.Geometry> geometries = new ArrayList<org.locationtech.jts.geom.Geometry>();
 		try {
 			SimpleFeatureSource featureSource = SharedShapefiles.getFeatureSource(shapeFile);
 			SimpleFeatureCollection collection = featureSource.getFeatures(ECQL.toFilter(condition));
 			try (SimpleFeatureIterator i = collection.features()) { 
 				while (i.hasNext()) { 
 					Object geometry = i.next().getDefaultGeometry();
-					if (geometry instanceof org.locationtech.jts.geom.Geometry
-							&& GeodesicDistance.isWithin((org.locationtech.jts.geom.Geometry) geometry, latitude, longitude, distanceKm * 1000d)) { 
-						return true;
+					if (geometry instanceof org.locationtech.jts.geom.Geometry) { 
+						geometries.add((org.locationtech.jts.geom.Geometry) geometry);
 					}
 				}
 			}
 		} catch (CQLException e) {
 			throw new IOException("Invalid filter: " + e.getMessage(), e);
 		}
-		return false;
+		synchronized (SELECTED_GEOMETRIES) { 
+			SELECTED_GEOMETRIES.put(key, geometries);
+		}
+		return geometries;
 	}
 
 	/**
