@@ -614,6 +614,19 @@ public class GEOUtil {
 	}
 
 	/**
+	 * Is a point on or within a geodesic distance of land (the Natural Earth ne_10m_land and ne_10m_minor_islands)?
+	 *
+	 * @param latitude of the point
+	 * @param longitude of the point
+	 * @param distanceKm the buffer in km
+	 * @return true if the point is on land or within distanceKm of land
+	 * @throws IOException if a shapefile can not be read.
+	 */
+	public static boolean isNearLand(double latitude, double longitude, double distanceKm) throws IOException { 
+		return GeodesicDistance.isWithin(LandGeometries.get(), latitude, longitude, distanceKm * 1000d);
+	}
+
+	/**
 	 * Test to see if a point is near (to a specified distance in km) or within a country.
 	 *
 	 * @param country a {@link java.lang.String} object.
@@ -623,20 +636,13 @@ public class GEOUtil {
 	 * @return true if latitude/longitude is inside or within distanceKm of any part of country.
 	 */
 	public static boolean isPointNearCountry(String country, double latitude, double longitude, double distanceKm) { 
-		boolean result = false;
-        URL countryShapeFile = GEOUtil.class.getResource("/org.filteredpush.kuration.services/ne_10m_admin_0_countries.shp");
+		URL countryShapeFile = GEOUtil.class.getResource("/org.filteredpush.kuration.services/ne_10m_admin_0_countries.shp");
 		try {
-			SimpleFeatureSource featureSource = SharedShapefiles.getFeatureSource(countryShapeFile);
-            double distanceD = distanceKm / 111d; // GeoTools ignores units, uses units of underlying projection (degrees in this case), fudge by dividing km by number of km in one degree of latitude (this will describe a wide ellipse far north or south).
-		    Filter filter = ECQL.toFilter("NAME ILIKE '"+ escapeForILike(country) +"' AND DWITHIN(the_geom, POINT(" + Double.toString(longitude) + " " + Double.toString(latitude) + "), "+ distanceD +", kilometers)");
-		    SimpleFeatureCollection collection=featureSource.getFeatures(filter);
-		    result = !collection.isEmpty();
+			return isNearFeatures(countryShapeFile, "NAME ILIKE '"+ escapeForILike(country) +"'", latitude, longitude, distanceKm);
 		} catch (IOException e) {
 			logger.debug(e.getMessage());
-		} catch (CQLException e) {
-			logger.debug(e.getMessage());
 		}
-		return result;
+		return false;
 	}	
 	
 	/**
@@ -650,29 +656,61 @@ public class GEOUtil {
 	 * @return true if latitude/longitude is inside or within a geodesic distance of distanceKm of any part of country or EEZ.
 	 */
 	public static boolean isPointNearCountryPlusEEZ(String countryCode, double latitude, double longitude, double distanceKm) { 
-		boolean result = false;
-		URL combinedShapeFile = GEOUtil.class.getResource("/org.filteredpush.kuration.services/merged_countries_and_eez.shp");
 		try {
-			SimpleFeatureSource featureSource = SharedShapefiles.getFeatureSource(combinedShapeFile);
-			Filter filter = ECQL.toFilter("ISO_SOV1 ILIKE '"+ escapeForILike(countryCode) +"'");
-			SimpleFeatureCollection collection=featureSource.getFeatures(filter);
+			return isPointNearCountryPlusEEZOrThrow(countryCode, latitude, longitude, distanceKm);
+		} catch (IOException e) {
+			logger.debug(e.getMessage());
+		}
+		return false;
+	}
+
+	/**
+	 * As {@link #isPointNearCountryPlusEEZ(String, double, double, double)}, but a failure to read the
+	 * data set is thrown instead of being reported as no match.
+	 *
+	 * @param countryCode three letter country code
+	 * @param latitude of point to check
+	 * @param longitude of point to check
+	 * @param distanceKm buffer distance in km.
+	 * @return true if the point is inside or within a geodesic distance of distanceKm of any part of country or EEZ.
+	 * @throws IOException if the data set can not be read.
+	 */
+	public static boolean isPointNearCountryPlusEEZOrThrow(String countryCode, double latitude, double longitude, double distanceKm) throws IOException { 
+		URL combinedShapeFile = GEOUtil.class.getResource("/org.filteredpush.kuration.services/merged_countries_and_eez.shp");
+		return isNearFeatures(combinedShapeFile, "ISO_SOV1 ILIKE '"+ escapeForILike(countryCode) +"'", latitude, longitude, distanceKm);
+	}
+
+	/**
+	 * Is a point on, within or within a geodesic distance of the geometry of any feature of a shapefile
+	 * that satisfies a condition?  The distance is the same in every direction and wraps at the antimeridian.
+	 *
+	 * @param shapeFile the shapefile to read
+	 * @param condition an ECQL condition selecting the features (without any distance condition)
+	 * @param latitude of the point
+	 * @param longitude of the point
+	 * @param distanceKm the buffer in km
+	 * @return true if the point is on, within or within distanceKm of a selected geometry
+	 * @throws IOException if the shapefile can not be read or the condition is invalid
+	 */
+	static boolean isNearFeatures(URL shapeFile, String condition, double latitude, double longitude, double distanceKm) throws IOException { 
+		try {
+			SimpleFeatureSource featureSource = SharedShapefiles.getFeatureSource(shapeFile);
+			SimpleFeatureCollection collection = featureSource.getFeatures(ECQL.toFilter(condition));
 			try (SimpleFeatureIterator i = collection.features()) { 
-				while (i.hasNext() && !result) { 
+				while (i.hasNext()) { 
 					Object geometry = i.next().getDefaultGeometry();
-					if (geometry instanceof org.locationtech.jts.geom.Geometry) { 
-						// the buffer is a geodesic distance, so it is the same in every direction and wraps at the antimeridian.
-						result = GeodesicDistance.isWithin((org.locationtech.jts.geom.Geometry) geometry, latitude, longitude, distanceKm * 1000d);
+					if (geometry instanceof org.locationtech.jts.geom.Geometry
+							&& GeodesicDistance.isWithin((org.locationtech.jts.geom.Geometry) geometry, latitude, longitude, distanceKm * 1000d)) { 
+						return true;
 					}
 				}
 			}
-		} catch (IOException e) {
-			logger.debug(e.getMessage());
 		} catch (CQLException e) {
-			logger.debug(e.getMessage());
-		}		
-		return result;
-	}	
-	
+			throw new IOException("Invalid filter: " + e.getMessage(), e);
+		}
+		return false;
+	}
+
 	/**
 	 * Is a given point inside a primary division (state/province) of a given country.
 	 *
@@ -711,23 +749,14 @@ public class GEOUtil {
 	 * @param primaryDivision a {@link java.lang.String} object.
 	 */
 	public static boolean isPointNearPrimary(String country, String primaryDivision, double latitude, double longitude, double distanceKm) {
-		boolean result = false;
 		URL countryShapeFile = GEOUtil.class.getResource("/org.filteredpush.kuration.services/ne_10m_admin_1_states_provinces.shp");
+		if (country.toLowerCase().equals("united states")) { country = "United States of America"; }
 		try {
-			SimpleFeatureSource featureSource = SharedShapefiles.getFeatureSource(countryShapeFile);
-			if (country.toLowerCase().equals("united states")) { country = "United States of America"; }
-			double distanceD = distanceKm / 111d; // GeoTools ignores units, uses units of underlying projection (degrees in this case), fudge by dividing km by number of km in one degree of latitude (this will describe a wide ellipse far north or south).
-			Filter filter = ECQL.toFilter("name ILIKE '"+ escapeForILike(primaryDivision) +"' AND admin ILIKE '"+ escapeForILike(country) +"' AND DWITHIN(the_geom, POINT(" + Double.toString(longitude) + " " + Double.toString(latitude) + "), "+ distanceD +", kilometers)");
-			SimpleFeatureCollection collection=featureSource.getFeatures(filter);
-			result = !collection.isEmpty();
+			return isNearFeatures(countryShapeFile, "name ILIKE '"+ escapeForILike(primaryDivision) +"' AND admin ILIKE '"+ escapeForILike(country) +"'", latitude, longitude, distanceKm);
 		} catch (IOException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		} catch (CQLException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
+			logger.debug(e.getMessage());
 		}
-		return result;
+		return false;
 	}
 	
 	/**
@@ -761,26 +790,8 @@ public class GEOUtil {
 	 * @throws IOException if the primary division data set cannot be read
 	 */
 	public static boolean isPointNearPrimaryAllowDuplicatesOrThrow(String primaryDivision, double latitude, double longitude, double distanceKm) throws IOException {
-		boolean result = false;
 		URL countryShapeFile = GEOUtil.class.getResource("/org.filteredpush.kuration.services/ne_10m_admin_1_states_provinces.shp");
-		try {
-			SimpleFeatureSource featureSource = SharedShapefiles.getFeatureSource(countryShapeFile);
-			double distanceD = distanceKm / 111d; // GeoTools ignores units, uses units of underlying projection (degrees in this case), fudge by dividing km by number of km in one degree of latitude (this will describe a wide ellipse far north or south).
-			
-            StringBuffer filterString = new StringBuffer();
-            filterString.append("(");
-            filterString.append(primaryDivisionNameFilter(primaryDivision));
-            filterString.append(") AND (");
-			filterString.append("DWITHIN(the_geom, POINT(" + Double.toString(longitude) + " " + Double.toString(latitude) + "), "+ distanceD +", kilometers)");
-            filterString.append(")");
-            logger.debug(filterString);
-            Filter filter = ECQL.toFilter(filterString.toString());
-			SimpleFeatureCollection collection=featureSource.getFeatures(filter);
-			result = !collection.isEmpty();
-		} catch (CQLException e) {
-			logger.debug(e.getMessage());
-		}
-		return result;
+		return isNearFeatures(countryShapeFile, primaryDivisionNameFilter(primaryDivision), latitude, longitude, distanceKm);
 	}
 
 	/**

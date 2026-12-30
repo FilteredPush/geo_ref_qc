@@ -6,6 +6,7 @@ import org.locationtech.jts.geom.Envelope;
 import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.geom.LineString;
 import org.locationtech.jts.geom.Location;
+import org.locationtech.jts.geom.Point;
 import org.locationtech.jts.geom.Polygon;
 import org.locationtech.jts.algorithm.locate.SimplePointInAreaLocator;
 
@@ -38,7 +39,7 @@ public final class GeodesicDistance {
 	/**
 	 * Is the point on or within the geometry, or within a distance of it?
 	 *
-	 * @param geometry a polygon or multipolygon in decimal degrees (longitude x, latitude y).
+	 * @param geometry a polygon, multipolygon or point in decimal degrees (longitude x, latitude y).
 	 * @param latitude of the point, in degrees.
 	 * @param longitude of the point, in degrees.
 	 * @param distanceMeters the (geodesic) buffer in meters, zero or more.
@@ -58,7 +59,14 @@ public final class GeodesicDistance {
 		GeodeticCalculator calculator = new GeodeticCalculator();
 		for (int g = 0; g < geometry.getNumGeometries(); g++) {
 			Geometry part = geometry.getGeometryN(g);
-			if (part instanceof Polygon && windowAllowsEnvelope(window, (Polygon) part)) {
+			if (part instanceof Point && !part.isEmpty()) {
+				Point other = (Point) part;
+				calculator.setStartingGeographicPoint(longitude, latitude);
+				calculator.setDestinationGeographicPoint(other.getX(), other.getY());
+				if (calculator.getOrthodromicDistance() <= distanceMeters) {
+					return true;
+				}
+			} else if (part instanceof Polygon && windowAllowsEnvelope(window, (Polygon) part)) {
 				Polygon polygon = (Polygon) part;
 				if (ringWithin(polygon.getExteriorRing(), window, calculator, distanceMeters)) {
 					return true;
