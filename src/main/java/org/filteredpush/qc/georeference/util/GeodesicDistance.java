@@ -4,9 +4,10 @@ import org.geotools.referencing.GeodeticCalculator;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Envelope;
 import org.locationtech.jts.geom.Geometry;
-import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.LineString;
+import org.locationtech.jts.geom.Location;
 import org.locationtech.jts.geom.Polygon;
+import org.locationtech.jts.algorithm.locate.SimplePointInAreaLocator;
 
 /**
  * Is a point within a geodesic distance (on the WGS84 ellipsoid, in meters) of a polygon geometry
@@ -32,8 +33,6 @@ public final class GeodesicDistance {
 	/** The polar radius of the WGS84 ellipsoid in meters, the shortest a degree of longitude can be scaled by. */
 	private static final double POLAR_RADIUS_METERS = 6356752d;
 
-	private static final GeometryFactory FACTORY = new GeometryFactory();
-
 	private GeodesicDistance() { }
 
 	/**
@@ -49,7 +48,7 @@ public final class GeodesicDistance {
 		if (geometry == null || geometry.isEmpty()) {
 			return false;
 		}
-		if (geometry.intersects(FACTORY.createPoint(new Coordinate(longitude, latitude)))) {
+		if (covers(geometry, new Coordinate(longitude, latitude))) {
 			return true;
 		}
 		if (!(distanceMeters > 0d) || !(Math.abs(latitude) <= 90d && Math.abs(longitude) <= 180d)) {
@@ -69,6 +68,18 @@ public final class GeodesicDistance {
 						return true;
 					}
 				}
+			}
+		}
+		return false;
+	}
+
+	/** Point on or inside the areas of the geometry; envelope-screened, as a full relate on large polygons is slow. */
+	private static boolean covers(Geometry geometry, Coordinate point) {
+		for (int g = 0; g < geometry.getNumGeometries(); g++) {
+			Geometry part = geometry.getGeometryN(g);
+			if (part.getEnvelopeInternal().covers(point)
+					&& SimplePointInAreaLocator.locate(point, part) != Location.EXTERIOR) {
+				return true;
 			}
 		}
 		return false;
